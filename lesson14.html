@@ -1,0 +1,2027 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>実験計画法・統計処理法 第14回</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<script>
+  window.MathJax = {
+    tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] },
+    svg: { fontCache: 'global' }
+  };
+</script>
+<script async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js"></script>
+<link rel="stylesheet" href="assets/common.css">
+<style>
+/* ======================================================================
+   第14回だけで使うスタイル(共通の色・部品は assets/common.css を利用)
+   ====================================================================== */
+.fig-no { white-space: nowrap; }
+.hero h1, .hero .sub { word-break: keep-all; }
+
+/* ヒーローの図(A案・B案のヒストグラム)。共通CSSの .hero svg text(斜体)を日本語向けに上書き */
+.hero svg.hero-fig text { font-family: var(--font-body); font-style: normal; font-size: 12px; fill: var(--muted); }
+.hero-fig .hz-pill { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.5; }
+.hero-fig .hz-pill2 { fill: var(--surface); stroke: var(--accent); stroke-width: 1.5; }
+.hero svg.hero-fig .hz-pt { font-family: var(--font-display); font-size: 13px; font-weight: 700; fill: var(--ink); }
+.hero-fig .hz-box { fill: var(--surface); stroke: var(--line); stroke-width: 1.5; }
+.hero svg.hero-fig .hz-ttl { font-family: var(--font-display); font-size: 14px; font-weight: 700; fill: var(--ink); }
+.hero svg.hero-fig .hz-cat { font-family: var(--font-display); font-size: 14px; font-weight: 700; fill: var(--ink); }
+.hero-fig .hz-sm { font-size: 11px; }
+.hero-fig .hz-bA { fill: var(--c2); fill-opacity: .85; }
+.hero-fig .hz-bB { fill: var(--accent); fill-opacity: .9; }
+.hero-fig .hz-mean { stroke: var(--ink); stroke-width: 2.5; stroke-dasharray: 5 4; }
+
+/* イラスト(画像生成AIで作った画像)の表示枠。未配置のときは点線の枠を表示 */
+.img-slot { max-width: 720px; margin: 18px auto; }
+.img-slot img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+.img-slot .ph { display: none; aspect-ratio: 16 / 9; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 12px; border: 2px dashed var(--line); border-radius: 6px; background: var(--surface2); color: var(--muted); font-size: 14px; line-height: 1.6; text-align: center; }
+.img-slot.is-missing img { display: none; }
+.img-slot.is-missing .ph { display: flex; }
+.img-slot figcaption { margin-top: 6px; font-size: 14px; color: var(--muted); text-align: center; }
+
+/* 小さな部品 */
+.cells { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.cells span { display: inline-block; min-width: 4.2em; padding: 3px 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; text-align: center; font-variant-numeric: tabular-nums; font-size: 14px; }
+.cells span i { font-style: normal; color: var(--muted); font-size: 12px; margin-right: 4px; }
+.freq td, .freq th { padding: 4px 10px; text-align: center; }
+.freq .bar { display: inline-block; height: 14px; background: var(--accent); border-radius: 3px; vertical-align: middle; }
+.freq .bar.c { background: var(--c2); }
+.mini td, .mini th { padding: 4px 8px; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.mini th:first-child { text-align: left; }
+.sortq { font-family: var(--font-display); font-size: 18px; font-weight: 700; margin: 4px 0 8px; }
+.sg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.sg > div { padding: 6px 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; text-align: center; }
+.sg b { display: block; font-family: var(--font-display); font-size: 20px; }
+.sg span { font-size: 13px; color: var(--muted); }
+.qopts { display: grid; gap: 8px; margin-top: 8px; }
+.qopts button { text-align: left; padding: 10px 12px; border: 2px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; line-height: 1.6; }
+.qopts button:hover { border-color: var(--accent); }
+.qopts button.ok { border-color: var(--good); background: var(--surface2); }
+.qopts button.ng { border-color: var(--bad); }
+.qopts button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.stepper td, .stepper th { padding: 4px 12px; text-align: center; font-variant-numeric: tabular-nums; }
+.stepper td.hid { color: var(--muted); }
+@media (max-width: 560px) { .sg { grid-template-columns: minmax(0, 1fr); } .mini td, .mini th { padding: 4px 5px; font-size: 13px; } .stepper td, .stepper th { padding: 4px 6px; } }
+
+.hero-fig .hz-box2 { fill: var(--surface); }
+.hero-fig .hz-dP { fill: var(--c2); fill-opacity: .35; }
+.hero-fig .hz-dS { fill: var(--accent); }
+.hero-fig .hz-bN { fill: var(--c2); fill-opacity: .55; }
+.hero-fig .hz-bT { fill: var(--accent); }
+.hero-fig .hz-axis { stroke: var(--axis); stroke-width: 1.5; }
+.hero-fig .hz-zero { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 5 4; }
+.hero-fig .hz-ci0 { stroke: var(--muted); stroke-width: 6; stroke-linecap: round; }
+.hero-fig .hz-ci1 { stroke: var(--accent); stroke-width: 6; stroke-linecap: round; }
+.hero-fig .hz-ci0d { fill: var(--muted); }
+.hero-fig .hz-ci1d { fill: var(--accent); }
+.hist-note { font-size: 14px; color: var(--muted); }
+
+.hero-fig .hz-dP2 { fill: var(--c2); }
+.hero-fig .hz-curve { fill: none; stroke: var(--c2); stroke-width: 2.5; }
+.hero-fig .hz-cellh { fill: var(--accent-soft); stroke: var(--line); stroke-width: 1; }
+.hero-fig .hz-cell { fill: var(--surface); stroke: var(--line); stroke-width: 1; }
+/* Excel・JASP 画面の再現(説明用) */
+.sheet { border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; background: var(--surface); }
+.sheet th, .sheet td { border: 1px solid var(--line); padding: 3px 10px; text-align: right; white-space: nowrap; }
+.sheet thead th { background: var(--surface2); color: var(--muted); font-weight: 500; text-align: center; }
+.sheet tbody th { background: var(--surface2); color: var(--muted); font-weight: 500; text-align: center; }
+.sheet td.l { text-align: left; }
+.sheet td.hl, .jt td.hl { background: var(--accent-soft); font-weight: 700; }
+.sheet td.fx { color: var(--muted); font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; text-align: left; }
+.jt { border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; background: var(--surface); }
+.jt th, .jt td { padding: 4px 10px; text-align: right; white-space: nowrap; }
+.jt thead th { border-top: 2px solid var(--ink); border-bottom: 1px solid var(--ink); font-weight: 700; }
+.jt tbody tr:last-child td, .jt tbody tr:last-child th { border-bottom: 2px solid var(--ink); }
+.jt td.l, .jt th.l { text-align: left; }
+.jt .sub { font-weight: 500; color: var(--muted); font-size: 12px; }
+.jt button.pick { font: inherit; padding: 3px 8px; border: 2px dashed var(--line); border-radius: 4px; background: transparent; color: var(--ink); cursor: pointer; font-variant-numeric: tabular-nums; }
+.jt button.pick:hover { border-color: var(--accent); }
+.jt button.pick.is-on { border: 2px solid var(--accent); background: var(--accent-soft); font-weight: 700; }
+.jt button.pick:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.jopt { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); font-size: 14px; }
+.jopt b { font-family: var(--font-display); font-size: 14px; }
+.jopt .row { display: flex; gap: 8px; align-items: baseline; padding: 2px 6px; border-radius: 4px; }
+.jopt .row.on { background: var(--accent-soft); font-weight: 700; }
+.jopt .box-i { display: inline-block; width: 1.1em; text-align: center; border: 1px solid var(--axis); border-radius: 3px; font-size: 12px; line-height: 1.1em; background: var(--surface); }
+.stepline { margin: 8px 0 0; font-size: 15px; }
+.steps-bar { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.steps-bar span { padding: 2px 10px; border-radius: 12px; border: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+.steps-bar span.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; }
+.ck { display: grid; gap: 4px; margin-top: 8px; }
+.rep { padding: 12px 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); line-height: 1.9; margin-top: 10px; }
+.rep .miss { color: var(--muted); }
+.mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
+
+.hero-fig .hz-up { stroke: var(--accent); stroke-width: 2; opacity: .85; }
+.hero-fig .hz-eq { stroke: var(--muted); stroke-width: 2; opacity: .6; }
+.hero-fig .hz-dn { stroke: var(--c2); stroke-width: 2; opacity: .85; }
+.ctab { width: 100%; }
+.pick-row { display: grid; gap: 8px; margin-top: 8px; }
+.mini td.hl, .mini th.hl { background: var(--accent-soft); font-weight: 700; }
+.hyp { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+.hyp > div { padding: 10px 12px; border: 2px solid var(--line); border-radius: 6px; background: var(--surface); line-height: 1.7; }
+.hyp > div b.h { display: block; font-family: var(--font-display); font-size: 15px; margin-bottom: 2px; }
+.hyp > div.h0 { border-color: var(--c2); }
+.hyp > div.h1 { border-color: var(--accent); }
+.hyp .q { color: var(--muted); font-size: 13px; }
+.slider-row.wide label { min-width: 8.5em; }
+@media (max-width: 560px) { .hyp { grid-template-columns: minmax(0, 1fr); } }
+
+/* 第14回の追加 */
+.hero-fig .hz-gm { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.hero-fig .hz-wl { stroke: var(--c2); stroke-width: 2; }
+.hero-fig .hz-bl { stroke: var(--accent); stroke-width: 3; }
+.hero-fig .hz-arr { fill: none; stroke: var(--muted); stroke-width: 2; }
+.hero-fig .hz-dA { fill: var(--c2); }
+.hero-fig .hz-dB { fill: var(--accent); }
+.hero-fig .hz-dC { fill: var(--good); }
+.dragcv { touch-action: none; cursor: ns-resize; }
+.slider-row.wide label { min-width: 9.5em; }
+.rate { display: grid; gap: 4px; margin-top: 8px; }
+.pairs3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
+.pairs3 > div { padding: 8px 10px; border: 2px solid var(--line); border-radius: 6px; background: var(--surface); text-align: center; line-height: 1.6; }
+.pairs3 > div b { display: block; font-family: var(--font-display); }
+.ctab td.ok, .ctab th.ok { background: var(--accent-soft); font-weight: 700; }
+.ctab td.no { color: var(--muted); }
+.ctab td.sel, .ctab th.sel { outline: 3px solid var(--accent); outline-offset: -3px; }
+@media (max-width: 560px) { .pairs3 { grid-template-columns: minmax(0, 1fr); } }
+
+.hero-fig .hz-lw { stroke: var(--accent); stroke-width: 3.5; fill: none; }
+.hero-fig .hz-lc { stroke: var(--c2); stroke-width: 3.5; fill: none; }
+.hero-fig .hz-pw { fill: var(--accent); }
+.hero-fig .hz-pc { fill: var(--c2); }
+.cell4 { display: grid; grid-template-columns: auto repeat(2, minmax(0, 1fr)); gap: 6px; margin: 10px 0; align-items: stretch; }
+.cell4 > div { padding: 8px 10px; border: 2px solid var(--line); border-radius: 6px; background: var(--surface); text-align: center; line-height: 1.6; }
+.cell4 > .hd { background: var(--surface2); font-weight: 700; border-color: var(--surface2); }
+.cell4 > .ce { border-color: var(--accent); }
+.ctab td.ok, .ctab th.ok { background: var(--accent-soft); font-weight: 700; }
+@media (max-width: 560px) { .cell4 { font-size: 14px; } }
+/* 第14回の追加 */
+.tagp, .tagm { display: inline-block; padding: 1px 10px; border-radius: 12px; font-size: 13px; font-weight: 700; line-height: 1.6; vertical-align: middle; white-space: nowrap; }
+.tagp { background: var(--surface2); border: 1px solid var(--c2); color: var(--ink); }
+.tagm { background: var(--accent); border: 1px solid var(--accent); color: var(--on-accent); }
+.fld { display: grid; gap: 4px; margin: 8px 0; }
+.fld label { font-weight: 700; font-size: 14px; }
+.fld input[type=text], .fld input[type=number], .fld select, .fld textarea { font: inherit; padding: 6px 8px; border: 2px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); width: 100%; box-sizing: border-box; }
+.fld textarea { min-height: 110px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
+.fld input:focus-visible, .fld select:focus-visible, .fld textarea:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+.fld2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.sheet td.pk, .sheet th.pk { cursor: pointer; }
+.sheet td.pk:hover { background: var(--accent-soft); }
+.sheet td.mk { background: var(--accent-soft); outline: 2px solid var(--accent); outline-offset: -2px; font-weight: 700; }
+.sheet td.mi { outline: 2px solid var(--good); outline-offset: -2px; }
+.sheet td.fa { outline: 2px dashed var(--bad); outline-offset: -2px; }
+.sheet td.nl { color: var(--muted); }
+.tl { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.tl li { padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+.tl li.na { color: var(--muted); background: var(--surface2); }
+.lv { display: inline-block; padding: 0 8px; border-radius: 10px; font-size: 12px; font-weight: 700; border: 1px solid var(--line); margin-right: 6px; white-space: nowrap; }
+.lv.r { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.lv.o { background: var(--accent-soft); border-color: var(--accent); }
+.lv.x { background: var(--surface2); color: var(--muted); }
+.rep h4 { margin: 0 0 4px; font-size: 15px; font-family: var(--font-display); }
+.rep + .rep { margin-top: 8px; }
+.rep.k { border-left: 6px solid var(--accent); }
+.rep.c { border-left: 6px solid var(--c2); }
+.rep .ng { color: var(--bad); }
+.pbar { height: 10px; background: var(--surface2); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; margin: 6px 0; }
+.pbar i { display: block; height: 100%; background: var(--accent); width: 0; transition: width .2s; }
+.fl { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; }
+.fl > span.ar { color: var(--muted); }
+.fl .st { padding: 4px 10px; border: 2px solid var(--line); border-radius: 6px; background: var(--surface); font-size: 14px; font-weight: 700; }
+.hero-fig .hz-st { fill: var(--surface); stroke: var(--line); stroke-width: 1.5; }
+.hero-fig .hz-st1 { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+@media (max-width: 560px) { .sheet th, .sheet td { padding: 3px 6px; font-size: 13px; } .jt th, .jt td { padding: 4px 6px; font-size: 13px; } .fld2 { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hero">
+  <div>
+    <p class="kicker">第14回</p>
+    <h1>実験計画法・<wbr>統計処理法</h1>
+    <p class="sub">個人課題:<wbr>分析と<wbr>結果の整理</p>
+  </div>
+  <svg class="hero-fig" viewBox="0 0 420 318" role="img" aria-label="第14回の概念図:準備、方法を選ぶ、データを整える、分析する、結果をまとめる、文章にする、の6段階の流れと、結果と考察を分けて書くこと。">
+  <rect class="hz-pill" x="70" y="8" width="280" height="26" rx="13"/><text class="hz-pt" x="210" y="26" text-anchor="middle">データを、分析して報告する</text>
+  <rect class="hz-st" x="14" y="46" width="124" height="66" rx="8"/>
+  <circle class="hz-dA" cx="32" cy="66" r="11"/><text class="hz-pt" x="32" y="71" text-anchor="middle" style="fill:#fff">1</text>
+  <text class="hz-ttl" x="50" y="71">準備</text>
+  <text class="hz-sm" x="76" y="98" text-anchor="middle">問い・仮説・変数</text>
+  <rect class="hz-st1" x="148" y="46" width="124" height="66" rx="8"/>
+  <circle class="hz-dA" cx="166" cy="66" r="11"/><text class="hz-pt" x="166" y="71" text-anchor="middle" style="fill:#fff">2</text>
+  <text class="hz-ttl" x="184" y="71">選ぶ</text>
+  <text class="hz-sm" x="210" y="98" text-anchor="middle">分析方法</text>
+  <rect class="hz-st" x="282" y="46" width="124" height="66" rx="8"/>
+  <circle class="hz-dA" cx="300" cy="66" r="11"/><text class="hz-pt" x="300" y="71" text-anchor="middle" style="fill:#fff">3</text>
+  <text class="hz-ttl" x="318" y="71">整える</text>
+  <text class="hz-sm" x="344" y="98" text-anchor="middle">1行1人・点検</text>
+  <rect class="hz-st" x="14" y="122" width="124" height="66" rx="8"/>
+  <circle class="hz-dA" cx="32" cy="142" r="11"/><text class="hz-pt" x="32" y="147" text-anchor="middle" style="fill:#fff">4</text>
+  <text class="hz-ttl" x="50" y="147">分析</text>
+  <text class="hz-sm" x="76" y="174" text-anchor="middle">Excel・JASP</text>
+  <rect class="hz-st" x="148" y="122" width="124" height="66" rx="8"/>
+  <circle class="hz-dA" cx="166" cy="142" r="11"/><text class="hz-pt" x="166" y="147" text-anchor="middle" style="fill:#fff">5</text>
+  <text class="hz-ttl" x="184" y="147">まとめる</text>
+  <text class="hz-sm" x="210" y="174" text-anchor="middle">表・図・数値</text>
+  <rect class="hz-st1" x="282" y="122" width="124" height="66" rx="8"/>
+  <circle class="hz-dA" cx="300" cy="142" r="11"/><text class="hz-pt" x="300" y="147" text-anchor="middle" style="fill:#fff">6</text>
+  <text class="hz-ttl" x="318" y="147">書く</text>
+  <text class="hz-sm" x="344" y="174" text-anchor="middle">結果と考察</text>
+  <text class="hz-sm" x="145" y="83" text-anchor="middle">▸</text>
+  <text class="hz-sm" x="279" y="83" text-anchor="middle">▸</text>
+  <text class="hz-sm" x="145" y="159" text-anchor="middle">▸</text>
+  <text class="hz-sm" x="279" y="159" text-anchor="middle">▸</text>
+  <rect class="hz-box" x="14" y="204" width="392" height="106" rx="8"/>
+  <text class="hz-ttl" x="210" y="224" text-anchor="middle">結果と考察は、分けて書く</text>
+  <rect class="hz-cellh" x="26" y="234" width="172" height="64" rx="6"/><text class="hz-ttl" x="112" y="256" text-anchor="middle">結果</text><text class="hz-sm" x="112" y="280" text-anchor="middle">データから確認できたこと</text>
+  <rect class="hz-cell" x="222" y="234" width="172" height="64" rx="6"/><text class="hz-ttl" x="308" y="256" text-anchor="middle">考察</text><text class="hz-sm" x="308" y="280" text-anchor="middle">解釈・推測・限界</text>
+  </svg>
+</header>
+<nav class="nav" aria-label="目次">
+  <div class="nav-inner" id="nav-inner"></div>
+  <div class="progress"><i id="progress-bar"></i></div>
+</nav>
+
+<!-- ============================ 0. はじめに ============================ -->
+<section class="part" id="p0" data-nav="0. はじめに">
+  <div class="part-head"><h2>0. はじめに</h2></div>
+
+  <h3>0.1 これまでの振り返り</h3>
+  <p>今日は<b>個人課題の演習回</b>です。分析方法を学ぶ練習データと、課題で使う教員提供データを区別し、分析と結果の整理を行います。</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>回</th><th>学んだこと</th><th>今日使う場面</th></tr></thead>
+    <tbody>
+      <tr><th>第4〜6回</th><td>測定の尺度、データの集め方、<b>研究計画</b>(問い・変数・デザイン・対象者・人数)</td><td>第6回の自由テーマ研究計画とは独立した課題です</td></tr>
+      <tr><th>第7回</th><td><b>記述統計</b>(平均・標準偏差・グラフ)</td><td>データの確認(第3章)</td></tr>
+      <tr><th>第8回</th><td><b>推測統計</b>(p値・有意水準・信頼区間)。効果量は第9回以降の各方法で</td><td>結果の読み取り(第4・5章)</td></tr>
+      <tr><th>第9回</th><td><b>対応のないt検定</b>(別々の2グループ)</td><td rowspan="6">分析方法の選択(第2章)<br>分析の実行(第4章)</td></tr>
+      <tr><th>第10回</th><td><b>対応のあるt検定</b>(同じ人の2条件)</td></tr>
+      <tr><th>第11回</th><td><b>一元配置分散分析</b>と多重比較(3グループ以上)</td></tr>
+      <tr><th>第12回</th><td><b>二元配置分散分析</b>と交互作用(2つの要因)</td></tr>
+      <tr><th>第13回</th><td><b>相関分析</b>(数値 × 数値)</td></tr>
+      <tr><th>第13回</th><td><b>カイ二乗検定</b>(カテゴリ × カテゴリ)</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>0.2 今日のゴール</h3>
+  <div class="box key"><span class="tag">今日のゴール</span>
+    <ul>
+      <li><b>研究目的とデータの種類</b>に合った、分析方法を選べる</li>
+      <li>データを整理し、<b>Excel・JASP</b>で分析できる</li>
+      <li>結果を正しく読み取り、<b>表・図・数値</b>で整理できる</li>
+      <li><b>結果と考察を区別</b>して、客観的な報告文が書ける</li>
+    </ul>
+  </div>
+
+  <h3>0.3 今日の作業の流れ</h3>
+  <p>分析は、いきなりボタンを押すのではなく、<b>準備 → 選ぶ → 整える → 分析 → まとめる → 書く</b>の順に進めます。</p>
+  <div class="fl" role="list">
+    <span class="st" role="listitem">1 準備</span><span class="ar">→</span>
+    <span class="st" role="listitem">2 方法を選ぶ</span><span class="ar">→</span>
+    <span class="st" role="listitem">3 データを整える</span><span class="ar">→</span>
+    <span class="st" role="listitem">4 分析する</span><span class="ar">→</span>
+    <span class="st" role="listitem">5 結果をまとめる</span><span class="ar">→</span>
+    <span class="st" role="listitem">6 文章にする</span><span class="ar">→</span>
+    <span class="st" role="listitem">7 提出前チェック</span>
+  </div>
+  <ul>
+    <li><b>分析方法は、データを見る前に決める</b>のが基本です(計画で決めた問いと仮説に従う)。</li>
+    <li>うまくいかなかったときは、<b>どの段階の問題か</b>を考えます。方法の選び間違いか、データの入力か、読み取りか、文章か。</li>
+  </ul>
+
+  <h3>0.4 「練習」と「本番」を区別しよう</h3>
+  <p>分析手順を学ぶため、<span class="tagp">練習・架空</span>のデータと、<span class="tagm">各自の課題で使うデータ</span>を区別します。個人課題では、教員が用意した共通シナリオと受講者ごとの個別CSVを使い、学生自身によるデータ収集は行いません。課題の条件と問いは、別紙のシナリオ資料を確認してください。</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th></th><th><span class="tagp">練習・架空</span></th><th><span class="tagm">個人課題・教員提供データ</span></th></tr></thead>
+    <tbody>
+      <tr><th>データ</th><td>授業用の<b>架空</b>のデザイン評価データ(図に付属)</td><td>教員が用意する共通シナリオと、受講者ごとの個別CSV</td></tr>
+      <tr><th>目的</th><td>手順を体験する。間違えてよい</td><td>教員提供データを分析し、結果を整理する</td></tr>
+      <tr><th>結果の扱い</th><td>練習用。<b>個人課題の結果として書かない</b></td><td>第15回の最終レポートに使う</td></tr>
+      <tr><th>この回で使うデータ</th><td>練習データで全工程を体験する</td><td>教員が用意する共通シナリオと個別CSVを使う</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box note-box"><span class="tag">約束</span>
+    <p>練習データの結果を、個人課題で分析した結果のように書くのは<b>捏造</b>になります。練習の図・表には、<span class="tagp">練習・架空</span>と、はっきり書きます。このページの数値は、すべて架空で、何も送信されません。</p>
+  </div>
+
+  <h3>0.5 学習・課題の進め方を確認する</h3>
+  <p>下の選択肢は一般的な分析場面を学ぶためのものです。個人課題では別紙の <a href="report_scenario.html">シナリオ資料</a> と教員が配布する個別CSVを使います。第6回の研究計画シートは使用しません。</p>
+  <div class="widget" id="fig1">
+    <div class="widget-head"><span class="fig-no">図1</span>今日の進め方</div>
+    <div class="widget-body">
+      <p class="note" style="margin:0 0 6px">① 進め方を選ぶ</p>
+      <div class="chips" id="f1-chips" role="group" aria-label="進め方"></div>
+      <div class="readout" id="f1-readout" aria-live="polite"></div>
+      <div class="rep k" id="f1-rep"></div>
+      <p class="note" style="margin:10px 0 0">操作:進め方を選ぶと、使うデータ、今日つくるもの、注意が変わります。数値は含みません。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 1. 分析の準備 ============================ -->
+<section class="part" id="p1" data-nav="1. 分析の準備">
+  <div class="part-head"><h2>1. 分析の準備</h2></div>
+
+  <h3>1.1 分析に必要な情報を確認する</h3>
+  <p>分析を始める前に、<b>シナリオ資料と配布された個別CSV</b>で、問いや変数、デザイン、測定方法、データの人数を確認します。第6回の研究計画シートは使いません。</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>確認する項目</th><th>分析のために確認すること</th></tr></thead>
+    <tbody>
+      <tr><th>問い</th><td>シナリオ資料に示された問いは何か</td></tr>
+      <tr><th>変数</th><td>比べる条件・説明する側(<b>独立変数</b>)と、測った結果(<b>従属変数</b>)は何か</td></tr>
+      <tr><th>デザイン</th><td>別々の人か(群間)、同じ人か(群内)。要因はいくつか</td></tr>
+      <tr><th>対象者・測定</th><td>シナリオで設定された対象者、測定方法、データの種類(数値・カテゴリ)は何か</td></tr>
+      <tr><th>人数</th><td>個別CSVに含まれる人数を確認する</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box note-box"><span class="tag">条件とデータが違っていたら</span>
+    <p>分析前に、シナリオの条件と個別CSVの列・人数が対応しているか確認します。想定と違う点があれば、分析を進める前に教員へ確認してください。</p>
+  </div>
+
+  <h3>1.2 仮説を書く</h3>
+  <p>仮説は、<b>データを見る前</b>に書きます。分析の後で、結果に合わせて書き換えてはいけません。</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th></th><th>書き方</th><th>理由</th></tr></thead>
+    <tbody>
+      <tr><th>良い例</th><td>「新しいB案は、従来のA案より、<b>満足度の平均が高い</b>」</td><td>何を、どちらが、どうなるかが、はっきりしている</td></tr>
+      <tr><th>良い例</th><td>「画面の要素数が多いほど、見やすさの評価は<b>低い</b>」</td><td>関係の向きが書いてある</td></tr>
+      <tr><th>悪い例</th><td>「B案は良いと思う」</td><td>「良い」が何の数値か、わからない</td></tr>
+      <tr><th>悪い例</th><td>「何か違いがあるだろう」</td><td>何を比べるのか、わからない</td></tr>
+    </tbody>
+  </table></div>
+  <ul>
+    <li>検定の<b>帰無仮説</b>は、「差がない(関係がない)」です。これと、<b>研究仮説</b>は、別のものです。</li>
+    <li>結果が仮説と<b>逆になる</b>ことも、<b>差が見つからない</b>こともあります。そのときの書き方は、第6章で扱います。</li>
+  </ul>
+
+  <h3>1.3 変数を整理する</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>言葉</th><th>意味</th><th>例(ホーム画面の評価)</th></tr></thead>
+    <tbody>
+      <tr><th>独立変数</th><td>比べる条件、説明する側</td><td>画面のデザイン(A案・B案)</td></tr>
+      <tr><th>水準</th><td>独立変数の、条件の種類</td><td>A案、B案(2水準)</td></tr>
+      <tr><th>従属変数</th><td>測った結果</td><td>満足度(0〜100点)</td></tr>
+      <tr><th>データの種類</th><td>数値か、カテゴリか</td><td>満足度は数値、デザイン案はカテゴリ</td></tr>
+      <tr><th>対応の有無</th><td>別々の人か、同じ人か</td><td>別々の20人ずつ → 対応なし</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>1.4 分析準備シートをつくる</h3>
+  <p>このシートは、一般的な分析準備を練習するためのものです。<b>個人課題の記録・提出には使わず</b>、問いや変数、条件を書き出す操作を試します。入力すると準備シートができ、必要ならCSVとして保存・読み込みできます(パソコンの中だけで動き、送信しません)。</p>
+  <div class="widget" id="fig2">
+    <div class="widget-head"><span class="fig-no">図2</span>分析準備シート</div>
+    <div class="widget-body">
+      <p class="note" style="margin:0 0 6px">① 練習用の例を入れる、または一般的な例を書いてみる</p>
+      <div class="buttons"><button type="button" class="btn" id="f2-ex">練習用の例を入れる</button><button type="button" class="btn" id="f2-clear">空にする</button></div>
+      <div class="fld"><label for="f2-q">研究の問い</label><input type="text" id="f2-q" placeholder="例:新しいホーム画面は、従来の画面より、満足度が高いか"></div>
+      <div class="fld"><label for="f2-h">仮説</label><input type="text" id="f2-h" placeholder="例:新しいB案の方が、従来のA案より、満足度の平均が高い"></div>
+      <div class="fld2">
+        <div class="fld"><label for="f2-iv">独立変数(比べる条件・説明する側)</label><input type="text" id="f2-iv" placeholder="例:画面のデザイン"></div>
+        <div class="fld"><label for="f2-dv">従属変数(測った結果)</label><input type="text" id="f2-dv" placeholder="例:満足度(0〜100点)"></div>
+        <div class="fld"><label for="f2-ivt">独立変数のデータの種類</label><select id="f2-ivt"><option value="cat">カテゴリ(グループ・条件)</option><option value="num">数値</option></select></div>
+        <div class="fld"><label for="f2-dvt">従属変数のデータの種類</label><select id="f2-dvt"><option value="num">数値</option><option value="cat">カテゴリ</option></select></div>
+        <div class="fld"><label for="f2-fa">要因の数</label><select id="f2-fa"><option value="1">1つ</option><option value="2">2つ</option></select></div>
+        <div class="fld"><label for="f2-lv">条件(グループ)の数</label><select id="f2-lv"><option value="2">2つ</option><option value="3">3つ以上</option></select></div>
+        <div class="fld"><label for="f2-pr">対応</label><select id="f2-pr"><option value="0">別々の人(対応なし)</option><option value="1">同じ人が全部の条件(対応あり)</option></select></div>
+        <div class="fld"><label for="f2-n">人数(全体)</label><input type="number" id="f2-n" min="0" max="2000" value="40"></div>
+      </div>
+      <div class="rep k" id="f2-rep" aria-live="polite"></div>
+      <div class="readout" id="f2-readout" aria-live="polite"></div>
+      <div class="buttons" style="margin-top:8px"><button type="button" class="btn" id="f2-save">準備シートをCSVで保存</button><label class="btn" style="cursor:pointer">CSVを読み込む<input type="file" id="f2-load" accept=".csv,text/csv" style="display:none"></label></div>
+      <p class="note" style="margin:10px 0 0">操作:項目を書き、種類を選びます。方法の候補は、第2章で詳しく選びます。入力した内容は、保存ボタンを押さない限り、どこにも残りません。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 2. 分析方法を選ぶ ============================ -->
+<section class="part" id="p2" data-nav="2. 方法を選ぶ">
+  <div class="part-head"><h2>2. 分析方法を選ぶ</h2></div>
+
+  <h3>2.1 方法を選ぶ3つの質問</h3>
+  <div class="box key"><span class="tag">選び方の3つの質問</span>
+    <ol>
+      <li><b>何を知りたいか</b>:平均を比べたい? 2つの数値の関係? カテゴリの偏り?</li>
+      <li><b>データの種類は何か</b>:数値か、カテゴリか</li>
+      <li><b>グループ(条件)はいくつで、同じ人か</b>:要因の数、条件の数、対応の有無</li>
+    </ol>
+  </div>
+  <p>方法は、<b>「流行り」や「有意になりそう」で選びません</b>。計画で決めた問いと、データの形で決まります。選び方を、順に聞いていく図で試してみましょう。</p>
+
+  <h3>2.2 質問に答えて、方法を選ぶ</h3>
+  <div class="widget" id="fig3">
+    <div class="widget-head"><span class="fig-no">図3</span>分析方法の選び方</div>
+    <div class="widget-body">
+      <p class="note" style="margin:0 0 6px">① 何を知りたいか</p>
+      <div class="chips" id="f3-q1" role="group" aria-label="何を知りたいか"></div>
+      <div id="f3-b2" hidden><p class="note" style="margin:10px 0 6px">② 比べる要因の数</p><div class="chips" id="f3-q2" role="group" aria-label="要因の数"></div></div>
+      <div id="f3-b3" hidden><p class="note" style="margin:10px 0 6px">③ 条件(グループ)の数</p><div class="chips" id="f3-q3" role="group" aria-label="条件の数"></div></div>
+      <div id="f3-b4" hidden><p class="note" style="margin:10px 0 6px" id="f3-n4">④ 参加者</p><div class="chips" id="f3-q4" role="group" aria-label="対応"></div></div>
+      <div class="rep k" id="f3-rep" aria-live="polite"></div>
+      <div class="readout" id="f3-readout" aria-live="polite"></div>
+      <p class="note" style="margin:10px 0 0">操作:上から順に選びます。選び直すと、結果が変わります。この授業で扱う6つの方法と、範囲外の場合を示します。</p>
+    </div>
+  </div>
+
+  <h3>2.3 6つの方法の整理</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>方法</th><th>データ</th><th>知りたいこと</th><th>Excel</th><th>JASP</th></tr></thead>
+    <tbody>
+      <tr><th>対応のないt検定(第9回)</th><td>数値 / 別々の2グループ</td><td>平均の差</td><td>T.TEST、分析ツール</td><td>Independent Samples T-Test</td></tr>
+      <tr><th>対応のあるt検定(第10回)</th><td>数値 / 同じ人の2条件</td><td>平均の差</td><td>T.TEST(対応)、分析ツール</td><td>Paired Samples T-Test</td></tr>
+      <tr><th>一元配置分散分析(第11回)</th><td>数値 / 別々の3グループ以上</td><td>平均の差(全体)→多重比較</td><td>分析ツール(一元配置)</td><td>ANOVA + Post Hoc Tests</td></tr>
+      <tr><th>二元配置分散分析(第12回)</th><td>数値 / 2つの要因</td><td>主効果・交互作用</td><td>分析ツール(繰り返しあり)</td><td>ANOVA(Fixed Factors 2つ)</td></tr>
+      <tr><th>相関分析(第13回)</th><td>数値 × 数値</td><td>関係の向きと強さ</td><td>CORREL</td><td>Correlation</td></tr>
+      <tr><th>カイ二乗検定(第13回)</th><td>カテゴリ × カテゴリ(各回答者1件の独立データ)</td><td>度数の偏り(関連)</td><td>CHISQ.TEST</td><td>Contingency Tables</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box note-box"><span class="tag">この授業の範囲外のとき</span>
+    <ul>
+      <li><b>同じ人が3つ以上の条件</b>を経験した(反復測定の分散分析)</li>
+      <li><b>結果がカテゴリ</b>で、説明する側が数値(ロジスティック回帰など)</li>
+      <li><b>順位や、極端に偏ったデータ</b>に使う方法(ノンパラメトリック検定)</li>
+    </ul>
+    <p>このようなときは、<b>無理に近い方法で済ませず</b>、担当の教員に相談します。「同じ人の3条件を、2条件ずつ、t検定で何度も比べる」のは、誤りが増えるので避けます(多重比較の問題、第11回)。</p>
+  </div>
+
+  <h3>2.4 データの種類を取り違えない</h3>
+  <ul>
+    <li><b>5段階評価・7段階評価</b>(リッカート尺度):厳密には順序のある尺度ですが、複数の項目を合計したり、人数が十分あれば、<b>数値として平均を使う</b>ことが、研究ではよくあります(第4回)。分布の形も、グラフで確認します。</li>
+    <li><b>数値をカテゴリにまとめる</b>(「20歳未満・以上」など):情報が減ります。数値のまま分析できるなら、数値向きの方法を選びます。</li>
+    <li><b>「はい・いいえ」の人数</b>:カテゴリです。割合を比べるなら、カイ二乗検定を考えます。</li>
+  </ul>
+
+  <h3>2.5 選択の練習</h3>
+  <p>架空の場面で、方法を選んでみましょう。<span class="tagp">練習・架空</span></p>
+  <div class="widget" id="fig4">
+    <div class="widget-head"><span class="fig-no">図4</span>どの分析を使う?</div>
+    <div class="widget-body">
+      <p class="note" style="margin:0 0 6px">① 場面を選ぶ</p>
+      <div class="chips" id="f4-chips" role="group" aria-label="場面"></div>
+      <p class="sortq" id="f4-q"></p>
+      <p class="note" style="margin:6px 0">② 使う分析を選ぶ</p>
+      <div class="qopts" id="f4-opts"></div>
+      <div id="f4-verdict" aria-live="polite" style="margin-top:10px"></div>
+      <div class="readout" id="f4-readout" aria-live="polite"></div>
+      <p class="note" style="margin:10px 0 0">操作:場面を選び、いちばん適切な分析を押します。場面は、授業用の架空の例です。「範囲外」を選ぶ場面もあります。</p>
+    </div>
+  </div>
+
+  <h3>2.6 分析方法を選ぶ練習</h3>
+  <div class="box ex"><span class="tag">練習</span>
+    <p>図2(分析準備シート)の練習例を使い、図3で、<b>問いとデータに合う方法</b>を選ぶ練習をします。次の3行を確認してください。</p>
+    <ul>
+      <li>使う分析方法:<b>(　　　　　　)</b></li>
+      <li>その理由(データの種類・グループ数・対応):<b>(　　　　　　)</b></li>
+      <li>方法を選ぶときに確認した条件(人数・デザインなど):<b>(　　　　　　)</b></li>
+    </ul>
+    <p>範囲外になったときは、<b>その理由と、代わりに何をするか</b>を教員に相談してください。</p>
+  </div>
+</section>
+
+<!-- ============================ 3. データを整理する ============================ -->
+<section class="part" id="p3" data-nav="3. データを整理する">
+  <div class="part-head"><h2>3. データを整理する</h2></div>
+
+  <h3>3.1 1行1人の形に整える</h3>
+  <p>ExcelやJASPで分析するには、データを<b>決まった形</b>に整えます。基本は<b>1行が1人(1回の観察)、1列が1つの変数</b>です。</p>
+  <div class="box key"><span class="tag">データ入力のルール</span>
+    <ul>
+      <li><b>1行目に変数名</b>(短く、同じ名前を繰り返さない)。2行目からデータ。</li>
+      <li><b>1行 = 1人</b>。1人に<b>IDを付ける</b>(同じIDを2回使わない)。</li>
+      <li><b>1列 = 1つの変数</b>。セルを結合しない。空白行・メモを、データの間に入れない。</li>
+      <li><b>数値のセルには、数値だけ</b>(「80点」「約50」「なし」は入れない)。単位は変数名に書く(例:作業時間_秒)。</li>
+      <li><b>カテゴリは、同じ表記</b>で統一する(「デザイン」と「デザイン系」を混ぜない)。</li>
+      <li><b>欠損(答えなかった・測れなかった)</b>は、空欄にする。<b>0にしない</b>。</li>
+      <li><b>元のデータは、別ファイルに保存</b>する。整えたデータは、別名で保存する。</li>
+    </ul>
+  </div>
+
+  <h3>3.2 方法ごとの、データの形</h3>
+  <p>分析方法によって、列の作り方が少し違います。方法を選ぶと、練習データの先頭の行が見えます。<span class="tagp">練習・架空</span></p>
+  <div class="widget" id="fig5">
+    <div class="widget-head"><span class="fig-no">図5</span>方法ごとのデータの形</div>
+    <div class="widget-body">
+      <p class="note" style="margin:0 0 6px">① 方法を選ぶ</p>
+      <div class="chips" id="f5-chips" role="group" aria-label="方法"></div>
+      <div class="table-wrap center" id="f5-tab"></div>
+      <div class="readout" id="f5-readout" aria-live="polite"></div>
+      <div class="buttons" style="margin-top:8px"><button type="button" class="btn" id="f5-csv">この練習データをCSVで保存</button></div>
+      <p class="note" style="margin:10px 0 0">操作:方法を選び、表の形と、列の役割を確認します。CSVは、ExcelやJASPで開けます(練習・架空のデータ)。</p>
+    </div>
+  </div>
+
+  <h3>3.3 欠損・入力ミス・外れ値を見分ける</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>種類</th><th>例</th><th>確認の方法</th><th>対処</th></tr></thead>
+    <tbody>
+      <tr><th>欠損</th><td>未回答、測定できなかった</td><td>空欄の数を数える</td><td>空欄のまま。<b>理由と人数を記録</b>する。0を入れない</td></tr>
+      <tr><th>入力ミス</th><td>満足度が850(0〜100の尺度)、「なし」「1分20秒」</td><td>最小・最大を見る。尺度の範囲と比べる</td><td><b>元の記録(用紙・ログ)で確認</b>して直す。確認できなければ欠損にする</td></tr>
+      <tr><th>表記ゆれ</th><td>「デザイン」「デザイン系」</td><td>カテゴリの値を一覧にする</td><td>1つの表記に統一する</td></tr>
+      <tr><th>重複</th><td>同じIDが2行ある</td><td>IDの重複を調べる</td><td>同じ人の二重入力か、別の人のIDの付け間違いかを確認</td></tr>
+      <tr><th>外れ値</th><td>他の人より、極端に大きい(小さい)値</td><td>グラフ(箱ひげ図・散布図)で見る</td><td><b>入力ミスでない限り、勝手に除外しない</b>(3.5)</td></tr>
+    </tbody>
+  </table></div>
+  <p>実際に、ミスの入った表で、探してみましょう。<span class="tagp">練習・架空</span></p>
+  <div class="widget" id="fig6">
+    <div class="widget-head"><span class="fig-no">図6</span>入力ミスを探そう</div>
+    <div class="widget-body">
+      <p class="note" style="margin:0 0 6px">① おかしいと思うマスを押す(もう一度押すと、外れる)</p>
+      <div class="table-wrap center" id="f6-tab"></div>
+      <div class="buttons" style="margin-top:8px"><button type="button" class="btn" id="f6-check">答え合わせ</button><button type="button" class="btn" id="f6-reset">やり直す</button><button type="button" class="btn" id="f6-csv">この表をCSVで保存</button></div>
+      <div class="readout" id="f6-readout" aria-live="polite"></div>
+      <div class="rep k" id="f6-rep" hidden></div>
+      <p class="note" style="margin:10px 0 0">操作:マスを押して印を付け、答え合わせを押します。満足度は0〜100点の尺度、作業時間は秒、IDは1人に1つです。練習用の架空データです。</p>
+    </div>
+  </div>
+
+  <h3>3.4 外れ値と欠損:都合の悪いデータを除外してはいけない</h3>
+  <div class="box note-box"><span class="tag">大原則</span>
+    <ul>
+      <li><b>「結果に都合が悪いから」という理由で、データを除外してはいけません。</b>これは、研究不正(データの選別・改ざん)につながります。</li>
+      <li>除外してよいのは、<b>事前に決めた基準</b>(例:課題を最後までやっていない、同じ人が二重に回答した、尺度の範囲外で元の記録も確認できない)に、当てはまる場合だけです。</li>
+      <li>基準は、<b>データを見る前に</b>決めて、計画に書いておきます。</li>
+      <li>除外した場合は、<b>何人を、なぜ除外したか</b>を報告に書きます。</li>
+      <li>迷うときは、<b>除外した場合と、しない場合の両方の結果</b>を示します。</li>
+    </ul>
+  </div>
+  <p>外れ値が、結論をどれだけ変えるか、見てみましょう。作業時間(秒)が短いほど、使いやすい画面です。仮説は「新画面の方が、作業時間が短い」です。<span class="tagp">練習・架空</span></p>
+  <div class="widget" id="fig7">
+    <div class="widget-head"><span class="fig-no">図7</span>外れ値の扱いで、結果はどう変わる?</div>
+    <div class="widget-body">
+      <p class="note" style="margin:0 0 6px">① 疑わしい1点(新画面の1人=168秒)を、どう扱うか選ぶ</p>
+      <div class="chips" id="f7-chips" role="group" aria-label="扱い方"></div>
+      <canvas id="f7-canvas" role="img" aria-label="旧画面と新画面の作業時間の点" style="margin-top:8px"></canvas>
+      <div class="sg" id="f7-sg"></div>
+      <div class="readout" id="f7-readout" aria-live="polite"></div>
+      <div class="rep k" id="f7-rep"></div>
+      <p class="note" style="margin:10px 0 0">操作:扱い方を選ぶと、平均・t検定の結果が変わります。元の記録を確認したところ、この値は「68秒」の入力ミス(168と打った)でした、という設定です。架空のデータです。</p>
+    </div>
+  </div>
+
+  <h3>3.5 CSVを読み込んで、点検する</h3>
+  <p>手元のCSV(Excelの「名前を付けて保存 → CSV UTF-8」)を読み込んで、形式を点検できます。読み込んだデータは、<b>パソコンの中だけ</b>で処理され、送信されません。この課題では、教員が配布する個別CSVを使います。</p>
+  <div class="widget" id="fig8">
+    <div class="widget-head"><span class="fig-no">図8</span>データの点検ツール</div>
+    <div class="widget-body">
+      <p class="note" style="margin:0 0 6px">① データを入れる</p>
+      <div class="buttons"><button type="button" class="btn" id="f8-s1">練習データを読み込む(きれい)</button><button type="button" class="btn" id="f8-s2">練習データを読み込む(ミスあり)</button><label class="btn" style="cursor:pointer">ファイルを選ぶ<input type="file" id="f8-file" accept=".csv,.txt,text/csv,text/plain" style="display:none"></label></div>
+      <div class="fld"><label for="f8-ta">または、ここに貼り付ける(Excelからコピーしたものも可。1行目は変数名)</label><textarea id="f8-ta" spellcheck="false" placeholder="ID,画面,満足度&#10;1,A案,62&#10;2,B案,75"></textarea></div>
+      <div class="buttons"><button type="button" class="btn" id="f8-go">点検する</button></div>
+      <div class="readout" id="f8-readout" aria-live="polite"></div>
+      <div class="table-wrap" id="f8-tab"></div>
+      <div class="buttons" style="margin-top:8px"><button type="button" class="btn" id="f8-csv" disabled>点検結果をCSVで保存</button></div>
+      <p class="note" style="margin:10px 0 0">操作:データを入れて「点検する」を押します。列ごとの欠損・非数値・最小・最大・外れ値の候補・IDの重複を表示します。外れ値の候補は、<b>確認のための目印</b>で、除外してよいという意味ではありません。</p>
+    </div>
+  </div>
+
+  <h3>3.6 記述統計とグラフで、データの様子を見る</h3>
+  <p>検定の前に、<b>必ず、グラフと記述統計を見ます</b>(第7回)。データの種類ごとに、見るものが違います。</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>データ</th><th>記述統計</th><th>グラフ</th></tr></thead>
+    <tbody>
+      <tr><th>グループ間の比較(t検定・分散分析)</th><td>グループごとの人数・平均・標準偏差</td><td>1人1点の点グラフ + 平均(棒グラフだけにしない)</td></tr>
+      <tr><th>同じ人の2条件</th><td>条件ごとの平均・標準偏差、<b>差</b>の平均・標準偏差</td><td>1人ごとに、2点を線でつなぐ</td></tr>
+      <tr><th>2つの要因</th><td>条件の組み合わせごとの人数・平均・標準偏差</td><td>平均を線でつなぐ(交互作用のグラフ)</td></tr>
+      <tr><th>数値 × 数値</th><td>2つの変数の平均・標準偏差</td><td>散布図</td></tr>
+      <tr><th>カテゴリ × カテゴリ</th><td>クロス集計表(度数と割合)</td><td>割合の積み上げ棒グラフ</td></tr>
+    </tbody>
+  </table></div>
+  <p>これらは、次の章の図9(分析の流れ)で、練習データを使って見ていきます。</p>
+</section>
+
+<!-- ============================ 4. データを分析する ============================ -->
+<section class="part" id="p4" data-nav="4. 分析する">
+  <div class="part-head"><h2>4. データを分析する</h2></div>
+
+  <h3>4.1 分析の一連の流れを体験する</h3>
+  <p>6つの方法それぞれについて、練習用の<b>架空データ</b>を用意しました。次の5つのステップを、順に進めます。<span class="tagp">練習・架空</span></p>
+  <ol>
+    <li><b>データを見る</b>(1行1人の形)</li>
+    <li><b>記述統計とグラフ</b>で、様子を見る</li>
+    <li><b>前提・条件</b>を確認する(外れ値、ばらつき、期待度数など)</li>
+    <li><b>検定</b>の結果を見る</li>
+    <li><b>効果量と信頼区間</b>で、差や関係の大きさを見る</li>
+  </ol>
+  <div class="widget" id="fig9">
+    <div class="widget-head"><span class="fig-no">図9</span>分析の一連の流れ <span class="tagp">練習・架空</span></div>
+    <div class="widget-body">
+      <p class="note" style="margin:0 0 6px">① 練習データを選ぶ</p>
+      <div class="chips" id="f9-chips" role="group" aria-label="練習データ"></div>
+      <div class="rep k" id="f9-story"></div>
+      <div class="steps-bar" id="f9-bar"></div>
+      <div class="buttons">
+        <button type="button" class="btn" id="f9-back">← 戻る</button>
+        <button type="button" class="btn" id="f9-next">次のステップ →</button>
+      </div>
+      <canvas id="f9-canvas" role="img" aria-label="練習データのグラフ" style="margin-top:8px"></canvas>
+      <div id="f9-panel" style="margin-top:8px"></div>
+      <div class="readout" id="f9-readout" aria-live="polite"></div>
+      <div class="buttons" style="margin-top:8px"><button type="button" class="btn" id="f9-csv">この練習データをCSVで保存</button></div>
+      <p class="note" style="margin:10px 0 0">操作:データを選び、「次のステップ」で進めます。数値は、プログラムで計算した、練習・架空のデータの結果です。</p>
+    </div>
+  </div>
+
+  <h3>4.2 ExcelとJASPで分析する</h3>
+  <p>Excelでは関数と「分析ツール」(アドイン)、JASPではメニューから、同じ結果が出せます。方法とソフトを選ぶと、操作の手順が出ます。画面は、説明用の再現です。</p>
+  <div class="widget" id="fig10">
+    <div class="widget-head"><span class="fig-no">図10</span>Excel・JASPの操作</div>
+    <div class="widget-body">
+      <p class="note" style="margin:0 0 6px">① 方法を選ぶ</p>
+      <div class="chips" id="f10-m" role="group" aria-label="方法"></div>
+      <p class="note" style="margin:10px 0 6px">② ソフトを選ぶ</p>
+      <div class="chips" id="f10-sw" role="group" aria-label="ソフト"></div>
+      <div class="steps-bar" id="f10-bar" style="margin-top:10px"></div>
+      <div class="buttons">
+        <button type="button" class="btn" id="f10-back">← 戻る</button>
+        <button type="button" class="btn" id="f10-next">次のステップ →</button>
+      </div>
+      <div id="f10-panel" style="margin-top:8px"></div>
+      <div class="readout" id="f10-readout" aria-live="polite"></div>
+      <p class="note" style="margin:10px 0 0">操作:方法・ソフトを選び、「次のステップ」で順に見ます。メニュー名は、バージョンや言語で異なります。結果の数値は、練習・架空のデータから計算しました。</p>
+    </div>
+  </div>
+  <div class="box note-box"><span class="tag">Excelで気をつけること</span>
+    <ul>
+      <li><b>「分析ツール」</b>は、「ファイル → オプション → アドイン」で有効にします(Macでは場所が異なります)。</li>
+      <li>関数だけでは、<b>t値や信頼区間が出ない</b>ものがあります(T.TESTはp値だけ)。必要な値は、分析ツールで出すか、式を組みます。</li>
+      <li>多重比較(テューキー法)は、Excelの標準機能にはありません。JASPを使います。</li>
+    </ul>
+  </div>
+
+  <h3>4.3 出力を読み取る</h3>
+  <p>出力の表の、<b>点線の枠の数値</b>を押すと、意味が表示されます。まず、練習データを選びましょう。<span class="tagp">練習・架空</span></p>
+  <div class="widget" id="fig11">
+    <div class="widget-head"><span class="fig-no">図11</span>出力を読む <span class="tagp">練習・架空</span></div>
+    <div class="widget-body">
+      <p class="note" style="margin:0 0 6px">① 出力を選ぶ</p>
+      <div class="chips" id="f11-chips" role="group" aria-label="出力"></div>
+      <p class="note" style="margin:10px 0 6px">② 数値を押す</p>
+      <div id="f11-out"></div>
+      <div class="readout" id="f11-readout" aria-live="polite"></div>
+      <p class="note" style="margin:10px 0 0">操作:出力を選び、点線の枠の数値を押します。表は、JASPの出力を参考に、説明用に再現したものです。</p>
+    </div>
+  </div>
+
+  <h3>4.4 方法ごとに、確認すること</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>方法</th><th>分析の前に確認すること</th><th>当てはまらないとき</th></tr></thead>
+    <tbody>
+      <tr><th>対応のないt検定</th><td>外れ値、ばらつきが大きく違わないか、人数</td><td>Welchのt検定(JASPで選べる)、外れ値の確認</td></tr>
+      <tr><th>対応のあるt検定</th><td>差(条件間)に、極端な外れ値がないか</td><td>外れ値を確認する。ノンパラメトリックの方法は範囲外(相談)</td></tr>
+      <tr><th>一元配置分散分析</th><td>外れ値、ばらつき(Levene)、人数がほぼ同じか</td><td>Welchの分散分析、人数の違いに注意</td></tr>
+      <tr><th>二元配置分散分析</th><td>条件ごとの人数、ばらつき、外れ値</td><td>人数が違うと、解釈が複雑になる(相談)</td></tr>
+      <tr><th>相関分析</th><td>散布図で、直線的か、外れ値はないか</td><td>曲線なら、rで判断しない。外れ値の影響を確認</td></tr>
+      <tr><th>カイ二乗検定</th><td>期待度数(5未満が多すぎないか)、1人が1マスだけか</td><td>カテゴリを併合する、別の検定(相談)</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ============================ 5. 結果をまとめる ============================ -->
+<section class="part" id="p5" data-nav="5. 結果をまとめる">
+  <div class="part-head"><h2>5. 結果をまとめる</h2></div>
+
+  <h3>5.1 何を書くかは、方法によって違う</h3>
+  <p>結果の表や文章には、<b>平均、標準偏差、検定統計量、自由度、p値、信頼区間、効果量</b>などを書きます。ただし、<b>すべての方法で、同じ項目が必要なわけではありません</b>。</p>
+  <ul>
+    <li>カイ二乗検定には、<b>平均や標準偏差がありません</b>(度数を示します)。</li>
+    <li>相関分析の効果量は、<b>相関係数 r そのもの</b>です(別の効果量は、ふつう要りません)。</li>
+    <li>分散分析には、<b>自由度が2つ</b>あります(群の間と、群の中)。</li>
+    <li>多重比較は、分散分析で有意だったときだけ、見ます。</li>
+  </ul>
+  <p>方法を選ぶと、<b>必ず書く項目</b>・<b>あるとよい項目</b>・<b>この方法では出ない項目</b>が、分かれて表示されます。書きたい項目を選ぶと、結果の表ができます。<span class="tagp">練習・架空</span></p>
+  <div class="widget" id="fig12">
+    <div class="widget-head"><span class="fig-no">図12</span>結果の表をつくる <span class="tagp">練習・架空</span></div>
+    <div class="widget-body">
+      <p class="note" style="margin:0 0 6px">① 方法(練習データ)を選ぶ</p>
+      <div class="chips" id="f12-chips" role="group" aria-label="方法"></div>
+      <p class="note" style="margin:10px 0 0">② 表に入れる項目を選ぶ(<span class="lv r">必須</span>は、報告で省かない項目)</p>
+      <ul class="tl" id="f12-ck"></ul>
+      <p class="note" style="margin:10px 0 6px">③ できた表</p>
+      <div class="table-wrap" id="f12-tab"></div>
+      <div class="readout" id="f12-readout" aria-live="polite"></div>
+      <div class="buttons" style="margin-top:8px"><button type="button" class="btn" id="f12-csv">この表をCSVで保存</button></div>
+      <p class="note" style="margin:10px 0 0">操作:方法を選び、項目にチェックを入れたり外したりします。「出ない」項目は、選べません。表の数値は、プログラムで計算した、練習・架空のデータの結果です。</p>
+    </div>
+  </div>
+
+  <h3>5.2 表とグラフのつくり方</h3>
+  <ul>
+    <li><b>1枚の表(図)で、1つのことが伝わる</b>ようにする。番号とタイトルを付ける。</li>
+    <li><b>小数の桁をそろえる</b>。平均・標準偏差は小数1〜2桁、p値は3桁(.001より小さいときは「p &lt; .001」)、t・F・χ²・rは2桁。</li>
+    <li><b>単位と人数</b>を書く(「満足度(点)」、n = 20)。</li>
+    <li>グラフは、<b>1人1点の点</b>を見せられると、分布が伝わる。棒グラフだけにすると、ばらつきが隠れる。</li>
+    <li>軸の範囲を、<b>極端に切り取らない</b>(差が大きく見えてしまう)。</li>
+    <li>表の見た目や桁数の決まりは、<b>分野・指導教員の指示</b>に合わせる。</li>
+  </ul>
+
+  <h3>5.3 p値だけで結論を出さない</h3>
+  <p>「有意かどうか」だけで、結論を出してはいけません。<b>p値、効果量、信頼区間</b>を、あわせて読み、<b>研究目的に照らして意味を考えます</b>。</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>結果のパターン</th><th>読み方</th><th>気をつけること</th></tr></thead>
+    <tbody>
+      <tr><th>有意で、効果量が大きい</th><td>差(関係)があり、実際の大きさも大きい</td><td>対象者の範囲を超えて、一般化しない</td></tr>
+      <tr><th>有意だが、効果量が小さい</th><td>差はあるが、小さい。人数が多いと、こうなる</td><td>デザイン上の意味があるか、研究目的で判断する</td></tr>
+      <tr><th>有意でないが、差(効果量)は中くらい</th><td>人数が少なく、はっきりしなかった可能性</td><td>信頼区間が広い。「差がない」とは書かない</td></tr>
+      <tr><th>有意でなく、差も小さい</th><td>大きな差は、見つからなかった</td><td>「差がない」と断定せず、信頼区間で範囲を示す</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box note-box"><span class="tag">研究目的に照らす</span>
+    <p>たとえば、新画面の満足度が平均で2点高く、p &lt; .05 だったとします。<b>2点の差が、デザインを変える理由になるか</b>は、p値では決まりません。コスト、対象者、他の指標も合わせて、考えます。</p>
+  </div>
+</section>
+
+<!-- ============================ 6. 結果を文章にする ============================ -->
+<section class="part" id="p6" data-nav="6. 文章にする">
+  <div class="part-head"><h2>6. 結果を文章にする</h2></div>
+
+  <h3>6.1 「結果」と「考察」は、別のもの</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th></th><th>結果</th><th>考察</th></tr></thead>
+    <tbody>
+      <tr><th>書く内容</th><td><b>データから確認できたこと</b>(数値、差、関係、検定の結果)</td><td>結果の<b>解釈</b>、理由の<b>推測</b>、研究の限界、今後の課題</td></tr>
+      <tr><th>根拠</th><td>データそのもの。誰が計算しても同じ</td><td>書き手の考え。<b>推測は、推測と分かる書き方</b>にする</td></tr>
+      <tr><th>文末の例</th><td>「〜であった」「〜が見られた」「〜は有意でなかった」</td><td>「〜と考えられる」「〜の可能性がある」「〜は、今回は確認できていない」</td></tr>
+      <tr><th>入れてはいけないもの</th><td>理由の推測、「〜のおかげで」、好み・感想</td><td>結果になかった数値、確認していない原因の断定</td></tr>
+    </tbody>
+  </table></div>
+  <p>たとえば、「新画面の満足度が高かった」は<b>結果</b>です。「配色が見やすかったからだろう」は<b>考察(推測)</b>です。配色の影響は、この調査では確かめていないので、推測と分かるように書きます。</p>
+
+  <h3>6.2 結果と考察を仕分ける</h3>
+  <p>文を読んで、<b>結果</b>・<b>考察</b>・<b>書き直しが必要</b>のどれかを選びましょう。<span class="tagp">練習・架空</span></p>
+  <div class="widget" id="fig13">
+    <div class="widget-head"><span class="fig-no">図13</span>結果か、考察か <span class="tagp">練習・架空</span></div>
+    <div class="widget-body">
+      <p class="note" style="margin:0 0 6px">① 文を選ぶ</p>
+      <div class="chips" id="f13-chips" role="group" aria-label="文"></div>
+      <p class="sortq" id="f13-q"></p>
+      <div class="qopts" id="f13-opts"></div>
+      <div id="f13-verdict" aria-live="polite" style="margin-top:10px"></div>
+      <div class="readout" id="f13-readout" aria-live="polite"></div>
+      <p class="note" style="margin:10px 0 0">操作:文を選び、いちばん適切な分類を押します。数値や状況は、授業用の架空の例です。</p>
+    </div>
+  </div>
+
+  <h3>6.3 報告文の型</h3>
+  <div class="box key"><span class="tag">結果の書き方(型)</span>
+    <ol>
+      <li><b>何を、どの方法で調べたか</b>(分析方法、有意水準)</li>
+      <li><b>記述統計</b>(人数、平均、標準偏差など。カテゴリなら度数)</li>
+      <li><b>検定の結果</b>(統計量、自由度、p値)</li>
+      <li><b>効果量や信頼区間</b>(差・関係の大きさ)</li>
+      <li><b>図・表への参照</b></li>
+    </ol>
+  </div>
+  <div class="box key"><span class="tag">考察の書き方(型)</span>
+    <ol>
+      <li><b>結果の要約</b>と、仮説に対する答え(支持された/されなかった)</li>
+      <li><b>解釈</b>:結果が意味すること(研究目的に照らして)</li>
+      <li><b>推測</b>:理由の候補。「と考えられる」。<b>根拠</b>を添える</li>
+      <li><b>限界</b>:人数、対象者、条件、測定の方法など</li>
+      <li><b>今後</b>:次に確かめること</li>
+    </ol>
+  </div>
+
+  <h3>6.4 報告文をつくる</h3>
+  <p>練習データを選び、書く項目を選ぶと、<b>結果</b>と<b>考察</b>が、別々の枠にできます。「悪い例」をオンにすると、<b>やってはいけない書き方</b>も確認できます。<span class="tagp">練習・架空</span></p>
+  <div class="widget" id="fig14">
+    <div class="widget-head"><span class="fig-no">図14</span>報告文づくり <span class="tagp">練習・架空</span></div>
+    <div class="widget-body">
+      <p class="note" style="margin:0 0 6px">① 練習データを選ぶ</p>
+      <div class="chips" id="f14-chips" role="group" aria-label="練習データ"></div>
+      <div class="rep k" id="f14-hyp"></div>
+      <p class="note" style="margin:10px 0 0">② 結果に入れる項目</p>
+      <div class="ck" id="f14-ck"></div>
+      <p class="note" style="margin:10px 0 0">③ 考察に入れる項目</p>
+      <div class="ck" id="f14-ck2"></div>
+      <label class="checkbox-row" style="margin-top:8px"><input type="checkbox" id="f14-ng"> <span>悪い例(やってはいけない書き方)も見る</span></label>
+      <div class="rep k" id="f14-rep" aria-live="polite"></div>
+      <div class="rep c" id="f14-rep2" aria-live="polite"></div>
+      <div class="rep" id="f14-bad" hidden></div>
+      <div class="readout" id="f14-readout" aria-live="polite"></div>
+      <div class="buttons" style="margin-top:8px"><button type="button" class="btn" id="f14-txt">報告文をテキストで保存</button></div>
+      <p class="note" style="margin:10px 0 0">操作:データを選び、項目にチェックを入れたり外したりします。数値は、プログラムで計算した、練習・架空のデータの結果です。個人課題では、配布された個別CSVの分析結果を、同じ型で整理します。</p>
+    </div>
+  </div>
+
+  <h3>6.5 有意差がなかったとき・期待と逆だったとき</h3>
+  <p>期待どおりの結果が出ないのは、<b>失敗ではありません</b>。大事なのは、<b>結果をそのまま、正直に書く</b>ことです。</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>場面</th><th>良い書き方</th><th>避ける書き方</th></tr></thead>
+    <tbody>
+      <tr><th>有意差なし</th><td>「作業時間は、改善画面の方が平均で3.4秒短かったが、有意な差は見られなかった(p = .108)。差の95%信頼区間は[−0.8, 7.7]であり、今回の人数では、差の大きさを確定できなかった」</td><td>「差はなかった」「改善の効果はない」「ほぼ有意だった」</td></tr>
+      <tr><th>期待と逆</th><td>「見やすさは、要素数が少ない画面ほど高いと予想したが、要素数と見やすさには、有意な正の相関が見られた(r = .42)。予想とは逆の結果であった」</td><td>仮説を書き換える、結果を載せない、都合のよい一部だけを載せる</td></tr>
+      <tr><th>理由の推測</th><td>「要素が多い画面は、必要な情報がそろっているため、評価が高かった可能性がある。ただし、この調査では確かめていない」</td><td>「要素が多いと見やすい」と断定する</td></tr>
+      <tr><th>人数が少ない</th><td>「対象は各群10人であり、結果は予備的なものである」</td><td>一般的な結論として書く</td></tr>
+    </tbody>
+  </table></div>
+  <ul>
+    <li><b>「有意でない」は、「差がない」ではありません</b>(第8回)。「差を見つけられなかった」と書きます。</li>
+    <li>p = .06 のような結果を、<b>「有意傾向」「ほぼ有意」とは書かず</b>、p値と効果量、信頼区間をそのまま書きます。</li>
+    <li>仮説と逆の結果も、<b>大事な発見</b>です。理由は推測として、考察に書きます。</li>
+  </ul>
+
+  <h3>6.6 解釈の注意点</h3>
+  <div class="box note-box"><span class="tag">報告で気をつけること</span>
+    <ul>
+      <li><b>因果関係を断定しない</b>:相関や関連だけでは、原因とは言えない(第13回)。条件を操作した実験でも、書き方は慎重に。</li>
+      <li><b>有意 = 重要、ではない</b>:効果量や信頼区間もあわせて読む。</li>
+      <li><b>たくさん検定して、有意なものだけ報告しない</b>:計画にない検定を何度も試すと、偶然の有意が混ざる。行った分析は、すべて報告する。</li>
+      <li><b>一般化の範囲</b>:調査した人(学生・特定の年代など)の範囲を、超えて言わない。</li>
+      <li><b>データの扱いを書く</b>:欠損、除外、修正があれば、人数と理由を書く。</li>
+      <li><b>練習データの結果を、自分の結果として書かない</b>。</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============================ 7. まとめ ============================ -->
+<section class="part" id="p7" data-nav="7. まとめ">
+  <div class="part-head"><h2>7. まとめ</h2></div>
+
+  <h3>7.1 今日の重要語句</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>言葉</th><th>意味</th></tr></thead>
+    <tbody>
+      <tr><th>独立変数・従属変数</th><td>比べる条件(説明する側)と、測った結果</td></tr>
+      <tr><th>1行1人</th><td>データ入力の基本形。1列が1つの変数</td></tr>
+      <tr><th>欠損</th><td>回答や測定がないこと。空欄にし、0にしない</td></tr>
+      <tr><th>外れ値</th><td>極端な値。入力ミスでない限り、勝手に除外しない</td></tr>
+      <tr><th>効果量</th><td>差や関係の大きさ(d、η²、r、クラメールのVなど)。方法ごとに違う</td></tr>
+      <tr><th>信頼区間</th><td>差や関係の、もっともらしい範囲</td></tr>
+      <tr><th>結果・考察</th><td>データから確認できたこと/その解釈と推測</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>7.2 提出前チェック</h3>
+  <p>分析(練習または個人課題)を終えたら、次の項目を確認します。確認した項目にチェックを入れると、進み具合と、第15回までに整える項目が出ます。</p>
+  <div class="widget" id="fig15">
+    <div class="widget-head"><span class="fig-no">図15</span>提出前チェックリスト</div>
+    <div class="widget-body">
+      <div class="pbar" aria-hidden="true"><i id="f15-bar"></i></div>
+      <div id="f15-list"></div>
+      <div class="readout" id="f15-readout" aria-live="polite"></div>
+      <div class="buttons" style="margin-top:8px"><button type="button" class="btn" id="f15-csv">未完了の項目をCSVで保存</button><button type="button" class="btn" id="f15-reset">すべて外す</button></div>
+      <p class="note" style="margin:10px 0 0">操作:項目にチェックを入れます。チェックの状態は、このページを閉じると消えます。保存したいときは、CSVで保存します。</p>
+    </div>
+  </div>
+
+  <h3>7.3 第15回に向けて整理しておくこと</h3>
+  <p>第15回は、<b>最終レポート</b>の作成です。今日の作業で、次のものを整理しておくと、レポートがスムーズに書けます。</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>整理するもの</th><th>内容</th><th>今日の図</th></tr></thead>
+    <tbody>
+      <tr><th>① 研究の問いと仮説</th><td>計画から変更があれば、その理由</td><td>図2</td></tr>
+      <tr><th>② 変数・データの種類・対象者</th><td>独立変数・従属変数、人数、データの種類</td><td>図2</td></tr>
+      <tr><th>③ 分析方法と、選んだ理由</th><td>どの方法を、なぜ選んだか</td><td>図3・4</td></tr>
+      <tr><th>④ データの整理の記録</th><td>欠損・修正・除外の人数と理由</td><td>図6〜8</td></tr>
+      <tr><th>⑤ 記述統計と図</th><td>平均・標準偏差(度数)、グラフ</td><td>図9</td></tr>
+      <tr><th>⑥ 検定の結果</th><td>統計量・自由度・p値・効果量・信頼区間</td><td>図9〜12</td></tr>
+      <tr><th>⑦ 結果の文章</th><td>結果の文章(事実だけ)</td><td>図14</td></tr>
+      <tr><th>⑧ 考察のメモ</th><td>解釈・推測・限界・今後</td><td>図13・14</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box note-box"><span class="tag">レポート作成に向けて</span>
+    <p>個人課題では、教員から配布された個別CSVを使って、主問いと選んだ副問いの分析結果を整理します。分析できなかった項目や判断に迷った点があれば、その内容と理由をメモしておき、第15回のレポートで必要に応じて説明してください。練習データの結果を個人課題の結果として記載しないでください。</p>
+  </div>
+
+  <h3>7.4 理解度確認</h3>
+  <div class="widget" id="fig16">
+    <div class="widget-head"><span class="fig-no">図16</span>理解度チェック</div>
+    <div class="widget-body">
+      <p class="note" style="margin:0 0 6px">① 問題を選ぶ</p>
+      <div class="chips" id="f16-chips" role="group" aria-label="問題"></div>
+      <p class="sortq" id="f16-q"></p>
+      <div class="qopts" id="f16-opts"></div>
+      <div id="f16-verdict" aria-live="polite" style="margin-top:10px"></div>
+      <div class="readout" id="f16-readout" aria-live="polite"></div>
+      <p class="note" style="margin:10px 0 0">操作:問題を選び、いちばん適切なものを押します。数値や状況は、授業用の架空の例です。</p>
+    </div>
+  </div>
+
+  <h3>7.5 次回(第15回)へ:最終レポートの作成</h3>
+  <p>第15回では、今日整理したものをもとに、<b>最終レポート</b>をまとめます。</p>
+  <ul>
+    <li>レポートの流れは、<b>問い・方法・結果・考察</b>です。今日の「結果」と「考察」の区別が、そのまま、章の分け方になります。</li>
+    <li>うまくいかなかったことも、<b>正直に</b>書きます。正直に書かれた「差が見つからなかった」レポートは、きちんとした研究です。</li>
+    <li>分析をやり直したくなったときは、<b>何を変えたか、なぜ変えたか</b>を記録しておきます。</li>
+  </ul>
+</section>
+
+<nav class="pager" aria-label="前後の回へ">
+  <a href="lesson13.html">← 第13回</a>
+  <a href="index.html">授業計画</a>
+  <a href="lesson15.html">第15回 →</a>
+</nav>
+<footer>© 2027 Rina Hayashi</footer>
+</div><!-- /.wrap -->
+<script src="assets/common.js"></script>
+<script>
+initNav();
+
+/* ======================================================================
+   第14回だけで使うプログラム(共通の Plot・setupChips などを利用)
+   データはすべて授業用の架空のもの。検定の数値は、ここで計算している。
+   ====================================================================== */
+const avg = a => a.reduce((s, x) => s + x, 0) / a.length;
+const sdv = a => { const m = avg(a); return Math.sqrt(a.reduce((t, x) => t + (x - m) ** 2, 0) / (a.length - 1)); };
+const fm = (x, d) => nice(x, d).replace('-', '−');
+const fmS = (x, d) => (x >= 0 ? '+' : '') + fm(x, d);
+const fmP = p => p < 0.001 ? '< .001' : '= ' + nice(p, 3).replace(/^0/, '');
+const pBare = p => p < 0.001 ? '< .001' : nice(p, 3).replace(/^0/, '');
+const pTxt = p => p < 0.001 ? '< 0.001' : nice(p, 3);
+
+/* ---------- 確率分布(不完全ベータ関数・数値積分による) ---------- */
+function lgamma(x) {
+  const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5];
+  let y = x, t = x + 5.5; t -= (x + 0.5) * Math.log(t); let s = 1.000000000190015;
+  for (let j = 0; j < 6; j++) s += c[j] / ++y;
+  return -t + Math.log(2.5066282746310005 * s / x);
+}
+function betacf(a, b, x) {
+  const FP = 1e-300; let qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap;
+  if (Math.abs(d) < FP) d = FP; d = 1 / d; let h = d;
+  for (let m = 1; m <= 300; m++) {
+    const m2 = 2 * m; let aa = m * (b - m) * x / ((qam + m2) * (a + m2));
+    d = 1 + aa * d; if (Math.abs(d) < FP) d = FP; c = 1 + aa / c; if (Math.abs(c) < FP) c = FP; d = 1 / d; h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2));
+    d = 1 + aa * d; if (Math.abs(d) < FP) d = FP; c = 1 + aa / c; if (Math.abs(c) < FP) c = FP; d = 1 / d;
+    const del = d * c; h *= del; if (Math.abs(del - 1) < 3e-12) break;
+  }
+  return h;
+}
+function betai(x, a, b) {
+  if (x <= 0) return 0; if (x >= 1) return 1;
+  const bt = Math.exp(lgamma(a + b) - lgamma(a) - lgamma(b) + a * Math.log(x) + b * Math.log(1 - x));
+  return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b;
+}
+const ptwo = (t, df) => betai(df / (df + t * t), df / 2, 0.5);                 /* t分布の両側p */
+function tinv(df, p) { let lo = 0, hi = 400; for (let i = 0; i < 80; i++) { const m = (lo + hi) / 2; if (ptwo(m, df) > p) lo = m; else hi = m; } return (lo + hi) / 2; }
+const pF = (F, d1, d2) => F <= 0 ? 1 : betai(d2 / (d2 + d1 * F), d2 / 2, d1 / 2);   /* F分布の上側p */
+function finv(d1, d2, p) { let lo = 0, hi = 1000; for (let i = 0; i < 90; i++) { const m = (lo + hi) / 2; if (pF(m, d1, d2) > p) lo = m; else hi = m; } return (lo + hi) / 2; }
+const fpdf = (x, d1, d2) => x <= 0 ? (d1 === 2 ? 1 : 0) : Math.exp(lgamma((d1 + d2) / 2) - lgamma(d1 / 2) - lgamma(d2 / 2) + (d1 / 2) * Math.log(d1 / d2) + (d1 / 2 - 1) * Math.log(x) - ((d1 + d2) / 2) * Math.log(1 + d1 * x / d2));
+
+const RAWD = {"C1":{"A":[82,60,58,34,63,60,57,66,68,52,53,58,70,69,49,51,71,80,63,56],"B":[76,63,73,53,78,55,71,69,62,100,64,76,82,58,85,69,81,61,60,83]},"C2":{"before":[47,46,57,35,54,31,45,45,58,47,41,60,63,41,54,43],"after":[43,31,66,26,50,14,48,32,64,39,36,60,70,41,45,47]},"C3":{"A":[56,58,64,51,59,51,51,90,52,61,67,61,48,49,81],"B":[55,72,67,60,69,67,78,81,56,50,50,85,83,65,52],"C":[71,55,55,68,73,79,73,100,74,81,72,67,75,89,61]},"C4":{"WS":[57,62,64,49,68,48,59,70,45,49],"WL":[75,67,76,87,66,66,88,78,63,75],"CS":[63,52,57,56,69,57,66,80,73,57],"CL":[61,75,75,55,56,55,79,67,66,70]},"C5":{"x":[11,12,16,7,12,12,11,8,11,20,10,10,8,15,10,12,8,8,10,12,15,15,18,14,18,16,13,13,7,8],"y":[39,85,77,69,80,62,63,54,68,73,68,54,54,73,67,61,39,76,44,60,61,61,80,80,69,60,64,67,69,45]},"C6":{"o":[[34,16],[22,23],[9,16]]},"O":{"old":[47,57,52,64,55,60,40,37,52,39,51,64,64,51,45],"new":[44,39,41,68,30,52,29,46,38,59,45,48,43,46,46],"new_out":[44,39,41,168,30,52,29,46,38,59,45,48,43,46,46]}};
+
+/* ---------- χ²分布(不完全ガンマ関数)・相関 ---------- */
+function gammaQ(a, x) {
+  if (x <= 0) return 1;
+  if (x < a + 1) { let ap = a, sum = 1 / a, del = sum; for (let n = 0; n < 500; n++) { ap++; del *= x / ap; sum += del; if (Math.abs(del) < Math.abs(sum) * 1e-14) break; } return 1 - sum * Math.exp(-x + a * Math.log(x) - lgamma(a)); }
+  const FP = 1e-300; let b = x + 1 - a, c = 1 / FP, d = 1 / b, h = d;
+  for (let i = 1; i <= 500; i++) { const an = -i * (i - a); b += 2; d = an * d + b; if (Math.abs(d) < FP) d = FP; c = b + an / c; if (Math.abs(c) < FP) c = FP; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < 1e-14) break; }
+  return Math.exp(-x + a * Math.log(x) - lgamma(a)) * h;
+}
+const pchi = (x, k) => gammaQ(k / 2, x / 2);
+function chiinv(k, p) { let lo = 0, hi = 400; for (let i = 0; i < 100; i++) { const m = (lo + hi) / 2; if (pchi(m, k) > p) lo = m; else hi = m; } return (lo + hi) / 2; }
+const chipdf = (x, k) => x <= 0 ? (k === 2 ? 0.5 : 0) : Math.exp((k / 2 - 1) * Math.log(x) - x / 2 - (k / 2) * Math.log(2) - lgamma(k / 2));
+const sum = a => a.reduce((s, x) => s + x, 0);
+function pearson(x, y) {
+  const n = x.length, mx = avg(x), my = avg(y); let sxy = 0, sxx = 0, syy = 0;
+  for (let i = 0; i < n; i++) { sxy += (x[i] - mx) * (y[i] - my); sxx += (x[i] - mx) ** 2; syy += (y[i] - my) ** 2; }
+  return rFrom(sxy / Math.sqrt(sxx * syy), n, { mx, my, sxy, sxx, syy });
+}
+function rFrom(r, n, ex) {
+  const df = n - 2, t = r * Math.sqrt(df / (1 - r * r)), p = Math.abs(r) >= 1 ? 0 : ptwo(Math.abs(t), df), z = Math.atanh(r), se = 1 / Math.sqrt(n - 3);
+  return Object.assign({ r, n, df, t, p, lo: Math.tanh(z - 1.959964 * se), hi: Math.tanh(z + 1.959964 * se) }, ex || {});
+}
+function rank(a) {
+  const idx = a.map((v, i) => [v, i]).sort((p, q) => p[0] - q[0]), rk = new Array(a.length);
+  for (let i = 0; i < idx.length;) { let j = i; while (j + 1 < idx.length && idx[j + 1][0] === idx[i][0]) j++; const r = (i + j) / 2 + 1; for (let k = i; k <= j; k++) rk[idx[k][1]] = r; i = j + 1; }
+  return rk;
+}
+const spear = (x, y) => pearson(rank(x), rank(y)).r;
+function chisq(o) {
+  const R = o.length, C = o[0].length, rt = o.map(sum), ct = o[0].map((_, j) => sum(o.map(r => r[j]))), N = sum(rt);
+  const e = o.map((r, i) => r.map((_, j) => rt[i] * ct[j] / N)), cn = o.map((r, i) => r.map((v, j) => (v - e[i][j]) ** 2 / e[i][j]));
+  const chi2 = sum(cn.map(sum)), df = (R - 1) * (C - 1), p = pchi(chi2, df), V = Math.sqrt(chi2 / (N * (Math.min(R, C) - 1)));
+  const small = sum(e.map(r => r.filter(v => v < 5).length));
+  return { o, e, cn, rt, ct, N, R, C, chi2, df, p, V, small, share: small / (R * C), std: o.map((r, i) => r.map((v, j) => (v - e[i][j]) / Math.sqrt(e[i][j]))) };
+}
+
+/* スチューデント化された範囲の分布(テューキー法)。数値積分で求める */
+function erfc(x) {
+  const z = Math.abs(x), t = 1 / (1 + 0.5 * z);
+  const r = t * Math.exp(-z * z - 1.26551223 + t * (1.00002368 + t * (0.37409196 + t * (0.09678418 + t * (-0.18628806 + t * (0.27886807 + t * (-1.13520398 + t * (1.48851587 + t * (-0.82215223 + t * 0.17087277)))))))));
+  return x >= 0 ? r : 2 - r;
+}
+const Phi = z => 0.5 * erfc(-z / Math.SQRT2);
+function rangeCdf(w, k) {
+  const N = 240, a = -8, b = 8, h = (b - a) / N; let s = 0;
+  for (let i = 0; i <= N; i++) {
+    const z = a + i * h, f = Math.exp(-z * z / 2) / Math.sqrt(2 * PI) * Math.pow(Math.max(Phi(z) - Phi(z - w), 0), k - 1);
+    s += f * (i === 0 || i === N ? 1 : i % 2 ? 4 : 2);
+  }
+  return Math.min(1, k * s * h / 3);
+}
+function ptukey(q, k, df) {
+  if (q <= 0) return 0;
+  const sd = 1 / Math.sqrt(2 * df), lo = Math.max(1e-3, 1 - 8 * sd), hi = 1 + 10 * sd, N = 160, h = (hi - lo) / N; let s = 0;
+  const c = Math.LN2 + (df / 2) * Math.log(df / 2) - lgamma(df / 2);
+  for (let i = 0; i <= N; i++) {
+    const x = lo + i * h, f = Math.exp(c + (df - 1) * Math.log(x) - df * x * x / 2);
+    s += f * rangeCdf(q * x, k) * (i === 0 || i === N ? 1 : i % 2 ? 4 : 2);
+  }
+  return Math.min(1, s * h / 3);
+}
+const qtukeyCache = {};
+function qtukey95(k, df) {
+  const key = k + '_' + df; if (qtukeyCache[key]) return qtukeyCache[key];
+  let lo = 0.5, hi = 12; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (ptukey(m, k, df) < 0.95) lo = m; else hi = m; }
+  return (qtukeyCache[key] = (lo + hi) / 2);
+}
+
+
+/* ---------- 一元配置の分散分析 ---------- */
+function anova(g) {
+  const k = g.length, ns = g.map(x => x.length), N = ns.reduce((a, b) => a + b, 0), m = g.map(avg), all = [].concat(...g), gm = avg(all);
+  const ssb = g.reduce((s, x, i) => s + ns[i] * (m[i] - gm) ** 2, 0), ssw = g.reduce((s, x, i) => s + x.reduce((t, v) => t + (v - m[i]) ** 2, 0), 0);
+  const dfb = k - 1, dfw = N - k, msb = ssb / dfb, msw = Math.max(ssw / dfw, 1e-9), F = msb / msw;
+  /* Levene(平均からの絶対偏差についての分散分析) */
+  const z = g.map((x, i) => x.map(v => Math.abs(v - m[i]))), zm = z.map(avg), zg = avg([].concat(...z));
+  const lb = z.reduce((s, x, i) => s + ns[i] * (zm[i] - zg) ** 2, 0), lw = z.reduce((s, x, i) => s + x.reduce((t, v) => t + (v - zm[i]) ** 2, 0), 0);
+  const levF = (lb / dfb) / Math.max(lw / dfw, 1e-9);
+  return { k, ns, N, m, sd: g.map(sdv), gm, ssb, ssw, sst: ssb + ssw, dfb, dfw, msb, msw, F, p: pF(F, dfb, dfw), eta2: ssb / (ssb + ssw), omega2: (ssb - dfb * msw) / (ssb + ssw + msw), levF, levP: pF(levF, dfb, dfw) };
+}
+
+/* ---------- 二元配置(対応なし・各条件の人数が同じ)の分散分析 ---------- */
+/* g = [暖色×縦型, 暖色×横型, 寒色×縦型, 寒色×横型] の4つの配列。添字 k = 2×(配色) + (レイアウト) */
+function anova2(g) {
+  const n = g[0].length, c = g.map(avg), s = g.map(sdv), gm = avg(c), dfe = 4 * (n - 1);
+  const ma = [(c[0] + c[1]) / 2, (c[2] + c[3]) / 2], mb = [(c[0] + c[2]) / 2, (c[1] + c[3]) / 2];
+  const sa = 2 * n * ma.reduce((t, m) => t + (m - gm) ** 2, 0), sb = 2 * n * mb.reduce((t, m) => t + (m - gm) ** 2, 0);
+  let sab = 0; for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) sab += n * (c[2 * i + j] - ma[i] - mb[j] + gm) ** 2;
+  const sse = g.reduce((t, x, k) => t + x.reduce((u, v) => u + (v - c[k]) ** 2, 0), 0), mse = sse / dfe;
+  const eff = ss => { const F = ss / mse; return { ss, df: 1, ms: ss, F, p: pF(F, 1, dfe), pe: ss / (ss + sse) }; };
+  const z = g.map((x, k) => x.map(v => Math.abs(v - c[k]))), zm = z.map(avg), zg = avg(zm);
+  const lb = n * zm.reduce((t, m) => t + (m - zg) ** 2, 0), lw = z.reduce((t, x, k) => t + x.reduce((u, v) => u + (v - zm[k]) ** 2, 0), 0);
+  const levF = (lb / 3) / (lw / dfe);
+  const simple = [[0, 2], [1, 3], [0, 1], [2, 3]].map(([a, b]) => { const d = c[a] - c[b], SS = n * d * d / 2, F = SS / mse, p = pF(F, 1, dfe); return { d, SS, F, p, pb: Math.min(1, 2 * p) }; });
+  return { n, c, s, gm, ma, mb, A: eff(sa), B: eff(sb), AB: eff(sab), E: { ss: sse, df: dfe, ms: mse }, sst: sa + sb + sab + sse, levF, levP: pF(levF, 3, dfe), simple, dfe, N: 4 * n };
+}
+/* simple: 0=縦型での配色の差(暖−寒) 1=横型での配色の差 2=暖色でのレイアウトの差(縦−横) 3=寒色でのレイアウトの差 */
+/* ---------- 描画の共通部品 ---------- */
+function mkChips(box, labels, first) {
+  labels.forEach((t, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip' + (i === first ? ' is-on' : ''); b.dataset.v = String(i); b.setAttribute('aria-pressed', i === first ? 'true' : 'false'); b.textContent = t; box.appendChild(b); });
+}
+function download(name, text) {
+  const a = document.createElement('a'), url = URL.createObjectURL(new Blob(['﻿' + text], { type: 'text/csv;charset=utf-8' }));
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function stepper(prefix, titles, render) {
+  let st = 0; const bar = $('#' + prefix + '-bar');
+  function draw() {
+    bar.innerHTML = titles.map((t, i) => `<span class="${i === st ? 'on' : ''}">${i + 1}. ${t}</span>`).join('');
+    render(st);
+    $('#' + prefix + '-back').disabled = st === 0; $('#' + prefix + '-next').disabled = st === titles.length - 1;
+  }
+  $('#' + prefix + '-back').addEventListener('click', () => { st = Math.max(0, st - 1); draw(); });
+  $('#' + prefix + '-next').addEventListener('click', () => { st = Math.min(titles.length - 1, st + 1); draw(); });
+  draw();
+}
+function quiz(prefix, Q) {
+  const box = $('#' + prefix + '-chips'), qEl = $('#' + prefix + '-q'), opts = $('#' + prefix + '-opts'), ver = $('#' + prefix + '-verdict'), out = $('#' + prefix + '-readout');
+  mkChips(box, Q.map(q => q.n), 0);
+  function show(i) {
+    const q = Q[i], oo = q.o.map((_, k) => q.o[(k + i) % 3]); qEl.textContent = q.q;
+    opts.innerHTML = oo.map((o, k) => `<button type="button" data-k="${k}">${o[0]}</button>`).join('');
+    ver.innerHTML = ''; out.textContent = '選択肢を押してください。';
+    $$('button', opts).forEach(b => b.addEventListener('click', () => {
+      const o = oo[Number(b.dataset.k)];
+      $$('button', opts).forEach(x => x.classList.remove('ok', 'ng')); b.classList.add(o[1] ? 'ok' : 'ng');
+      ver.innerHTML = `<div class="verdict ${o[1] ? 'pass' : 'fail'}">${o[1] ? '正解' : 'ちがいます'}</div>`; out.textContent = o[2];
+    }));
+  }
+  setupChips(box, v => show(Number(v)));
+  show(0);
+}
+/* 点の横ずれ(同じ値が重ならないように、決まった並びでずらす) */
+function jitterX(arr) {
+  const cnt = {}, tot = {}; arr.forEach(v => { tot[v] = (tot[v] || 0) + 1; });
+  return arr.map(v => { const c = cnt[v] || 0; cnt[v] = c + 1; return (c - (tot[v] - 1) / 2) * 0.085; });
+}
+function circle(plot, x, y, color, r, alpha) {
+  const g = plot.ctx; g.globalAlpha = alpha == null ? 0.9 : alpha; g.fillStyle = color; g.beginPath(); g.arc(plot.X(x), plot.Y(y), r, 0, PI * 2); g.fill(); g.globalAlpha = 1;
+}
+function rect(plot, x0, y0, x1, y1, color, alpha) {
+  const g = plot.ctx; g.globalAlpha = alpha == null ? 1 : alpha; g.fillStyle = color;
+  g.fillRect(plot.X(x0), plot.Y(y1), plot.X(x1) - plot.X(x0), plot.Y(y0) - plot.Y(y1)); g.globalAlpha = 1;
+}
+function axisY(plot, x0, x1, ymax, lblX, title) {
+  const muted = cssColor('--muted'), grid = cssColor('--grid');
+  for (let v = 1; v <= ymax; v++) { plot.drawLine(x0, v, x1, v, grid, 1); plot.drawText(String(v), plot.X(lblX), plot.Y(v) + 4, muted, 'right', 11); }
+  if (title) plot.drawText(title, plot.X(lblX - 0.02), plot.Y(ymax + 0.75), muted, 'left', 11);
+}
+/* ======================================================================
+   練習データ(すべて架空)と、6つの方法の計算
+   ====================================================================== */
+const MOB = innerWidth < 560;
+const WARM = () => cssColor('--accent'), COOL = () => cssColor('--c2'), GOOD = () => cssColor('--good');
+const z2 = n => nice(n, 2), z1 = n => nice(n, 1);
+const rtxt = r => nice(r, 2).replace('-', '−');
+const rAPA = r => rtxt(r).replace(/^(−?)0\./, '$1.');
+const csvCell = v => { const s = String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+const toCSV = rows => rows.map(r => r.map(csvCell).join(',')).join('\n');
+
+/* 決まった並びのシャッフル(行が、グループ順に並ばないように) */
+function lcg(seed) { let s = seed >>> 0; return () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296; }
+function shuf(n, seed) { const a = [...Array(n).keys()], r = lcg(seed); for (let i = n - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+const CK = ['C1', 'C2', 'C3', 'C4', 'C5', 'C6'];
+const META = {
+  C1: { k: 'ind', name: '対応のないt検定', lab: '① 対応のないt検定', title: 'ホーム画面A案・B案の満足度', file: 'practice_C1_t_independent.csv',
+    story: '別々の20人ずつが、従来のA案と、新しいB案のホーム画面を評価した(満足度0〜100点)。', hyp: '新しいB案の方が、従来のA案より、満足度の平均が高い。' },
+  C2: { k: 'pair', name: '対応のあるt検定', lab: '② 対応のあるt検定', title: '従来画面・改善画面の作業時間', file: 'practice_C2_t_paired.csv',
+    story: '同じ16人が、従来の画面と改善した画面で、同じ課題を行った(作業時間・秒)。', hyp: '改善した画面の方が、従来の画面より、作業時間が短い。' },
+  C3: { k: 'one', name: '一元配置分散分析', lab: '③ 一元配置分散分析', title: '3つの配色案の満足度', file: 'practice_C3_anova_oneway.csv',
+    story: '別々の15人ずつが、3つの配色案(配色A・B・C)を評価した(満足度0〜100点)。', hyp: '配色案によって、満足度の平均が異なる。' },
+  C4: { k: 'two', name: '二元配置分散分析', lab: '④ 二元配置分散分析', title: '配色と文字サイズの見やすさ', file: 'practice_C4_anova_twoway.csv',
+    story: '別々の10人ずつが、配色(暖色・寒色)と文字サイズ(標準・大)の4つの組み合わせのうち1つを見て、見やすさを評価した(0〜100点)。', hyp: '配色と文字サイズの組み合わせによって、見やすさが変わる(交互作用がある)。' },
+  C5: { k: 'cor', name: '相関分析', lab: '⑤ 相関分析', title: '画面の要素数と見やすさ', file: 'practice_C5_correlation.csv',
+    story: '30人が、画面(要素の数がそれぞれ違う)を見て、見やすさを評価した(0〜100点)。', hyp: '画面の要素数が多いほど、見やすさの評価は低い(負の相関がある)。' },
+  C6: { k: 'chi', name: 'カイ二乗検定', lab: '⑥ カイ二乗検定', title: '利用頻度と好む通知デザイン', file: 'practice_C6_chisquare.csv',
+    story: '120人に、アプリの利用頻度と、好きな通知デザイン(A案・B案)を尋ねた。', hyp: 'アプリの利用頻度によって、好む通知デザインが異なる。' }
+};
+const C4G = [['暖色', '標準'], ['暖色', '大'], ['寒色', '標準'], ['寒色', '大']], C4K = ['WS', 'WL', 'CS', 'CL'];
+const C6R = ['毎日', '週数回', 'ほとんど使わない'], C6C = ['A案', 'B案'];
+
+const TBL = {};
+function tableOf(c) {
+  if (TBL[c]) return TBL[c];
+  let head, rows;
+  if (c === 'C1') { const rec = []; RAWD.C1.A.forEach(v => rec.push(['A案', v])); RAWD.C1.B.forEach(v => rec.push(['B案', v])); head = ['ID', '画面', '満足度']; rows = shuf(rec.length, 101).map((i, k) => [k + 1, ...rec[i]]); }
+  if (c === 'C2') { head = ['ID', '従来画面_秒', '改善画面_秒']; rows = RAWD.C2.before.map((v, i) => [i + 1, v, RAWD.C2.after[i]]); }
+  if (c === 'C3') { const rec = []; ['A', 'B', 'C'].forEach(g => RAWD.C3[g].forEach(v => rec.push(['配色' + g, v]))); head = ['ID', '配色案', '満足度']; rows = shuf(rec.length, 103).map((i, k) => [k + 1, ...rec[i]]); }
+  if (c === 'C4') { const rec = []; C4K.forEach((g, j) => RAWD.C4[g].forEach(v => rec.push([C4G[j][0], C4G[j][1], v]))); head = ['ID', '配色', '文字サイズ', '見やすさ']; rows = shuf(rec.length, 104).map((i, k) => [k + 1, ...rec[i]]); }
+  if (c === 'C5') { head = ['ID', '要素数', '見やすさ']; rows = RAWD.C5.x.map((v, i) => [i + 1, v, RAWD.C5.y[i]]); }
+  if (c === 'C6') { const rec = []; RAWD.C6.o.forEach((r, i) => r.forEach((n, j) => { for (let t = 0; t < n; t++) rec.push([C6R[i], C6C[j]]); })); head = ['ID', '利用頻度', '通知案']; rows = shuf(rec.length, 106).map((i, k) => [k + 1, ...rec[i]]); }
+  return (TBL[c] = { head, rows });
+}
+const csvOf = c => { const t = tableOf(c); return toCSV([t.head, ...t.rows]); };
+
+/* ---------- 計算 ---------- */
+function tInd(a, b) {   /* 差 = a の平均 − b の平均 */
+  const n1 = a.length, n2 = b.length, m1 = avg(a), m2 = avg(b), s1 = sdv(a), s2 = sdv(b);
+  const sp = Math.sqrt(((n1 - 1) * s1 * s1 + (n2 - 1) * s2 * s2) / (n1 + n2 - 2)), se = sp * Math.sqrt(1 / n1 + 1 / n2), df = n1 + n2 - 2, diff = m1 - m2, t = diff / se, tc = tinv(df, 0.05);
+  const v1 = s1 * s1 / n1, v2 = s2 * s2 / n2, wdf = (v1 + v2) ** 2 / (v1 * v1 / (n1 - 1) + v2 * v2 / (n2 - 1));
+  return { n1, n2, m1, m2, s1, s2, sp, se, df, diff, t, p: ptwo(Math.abs(t), df), lo: diff - tc * se, hi: diff + tc * se, d: diff / sp, pw: ptwo(Math.abs(diff / Math.sqrt(v1 + v2)), wdf), levP: anova([a, b]).levP };
+}
+function tPair(x, y) {  /* 差 = x − y */
+  const d = x.map((v, i) => v - y[i]), n = d.length, md = avg(d), sd = sdv(d), se = sd / Math.sqrt(n), df = n - 1, t = md / se, tc = tinv(df, 0.05);
+  return { n, mx: avg(x), my: avg(y), sx: sdv(x), sy: sdv(y), md, sd, se, df, t, p: ptwo(Math.abs(t), df), lo: md - tc * se, hi: md + tc * se, dz: md / sd, r: pearson(x, y).r, d };
+}
+function tukeyP(A, i, j) { const n = A.ns[0], se = Math.sqrt(A.msw * 2 / n), t = (A.m[j] - A.m[i]) / se; return 1 - ptukey(Math.abs(t) * Math.SQRT2, A.k, A.dfw); }
+
+const ANA = {};
+(function () {
+  ANA.C1 = tInd(RAWD.C1.B, RAWD.C1.A);
+  ANA.C2 = tPair(RAWD.C2.before, RAWD.C2.after);
+  const g3 = ['A', 'B', 'C'].map(k => RAWD.C3[k]), A3 = anova(g3);
+  ANA.C3 = Object.assign(A3, { g: g3, tuk: [[0, 1], [0, 2], [1, 2]].map(([i, j]) => ({ i, j, d: A3.m[j] - A3.m[i], p: tukeyP(A3, i, j) })) });
+  const g4 = C4K.map(k => RAWD.C4[k]); ANA.C4 = Object.assign(anova2(g4), { g: g4 });
+  ANA.C5 = Object.assign(pearson(RAWD.C5.x, RAWD.C5.y), { rs: spear(RAWD.C5.x, RAWD.C5.y) });
+  ANA.C6 = chisq(RAWD.C6.o);
+  ANA.Oorig = tInd(RAWD.O.old, RAWD.O.new);
+  ANA.Owith = tInd(RAWD.O.old, RAWD.O.new_out);
+  ANA.Owo = tInd(RAWD.O.old, RAWD.O.new_out.filter((_, i) => i !== 3));
+})();
+const sigW = p => p < 0.05 ? '有意' : '有意でない';
+const Tx = (t, df) => `t(${df}) = ${z2(t).replace('-', '−')}`;
+
+/* ---------- 方法の選択(図2・図3で共通) ---------- */
+function pickMethod(s) {   /* s: {iv:'cat'|'num', dv:'cat'|'num', fa:1|2, lv:2|3, pr:0|1} */
+  if (s.dv === 'cat' && s.iv === 'cat') return { key: 'chi', ok: true, name: 'カイ二乗検定', why: '各回答者が1つの組み合わせにだけ入る独立データで、カテゴリ × カテゴリの関連を調べる。対応のあるカテゴリデータは範囲外なので教員に相談する。' };
+  if (s.dv === 'num' && s.iv === 'num') return { key: 'cor', ok: true, name: '相関分析', why: '数値 × 数値の関係の向きと強さを調べる。' };
+  if (s.dv === 'cat' && s.iv === 'num') return { key: 'out', ok: false, name: '範囲外(相談)', why: '結果がカテゴリで、説明する側が数値のデータは、この授業の範囲外です(ロジスティック回帰など)。数値をカテゴリにまとめ直す方法もありますが、情報が減るため、教員に相談してください。' };
+  if (s.fa === 2) return s.pr ? { key: 'out', ok: false, name: '範囲外(相談)', why: '同じ人が複数の要因を経験するデザイン(反復測定)は、この授業の範囲外です。教員に相談してください。' } : { key: 'two', ok: true, name: '二元配置分散分析', why: '数値の結果を、別々の人が2つの要因で比べる。主効果と交互作用を読む。' };
+  if (s.lv === 2) return s.pr ? { key: 'pair', ok: true, name: '対応のあるt検定', why: '同じ人の2つの条件の平均を比べる。' } : { key: 'ind', ok: true, name: '対応のないt検定', why: '別々の2グループの平均を比べる。' };
+  return s.pr ? { key: 'out', ok: false, name: '範囲外(相談)', why: '同じ人が3つ以上の条件を経験するデザイン(反復測定の分散分析)は、この授業の範囲外です。2条件ずつt検定を繰り返すのは、誤りが増えるので避け、教員に相談してください。' } : { key: 'one', ok: true, name: '一元配置分散分析', why: '数値の結果を、別々の3グループ以上で比べる。有意なら多重比較。' };
+}
+const MINFO = {
+  ind: { sec: '第9回', ex: 'T.TEST(種類=2 または 3)/分析ツール「t検定:等分散を仮定した2標本」', ja: 'T-Tests → Independent Samples T-Test', chk: 'グループごとの外れ値・ばらつき(Levene)・人数', rep: '各群のn・平均・SD、t、自由度、p、平均差と95%信頼区間、Cohenのd' },
+  pair: { sec: '第10回', ex: 'T.TEST(種類=1)/分析ツール「t検定:一対の標本」', ja: 'T-Tests → Paired Samples T-Test', chk: '差(条件間)の外れ値、人数', rep: '条件ごとの平均・SD、差の平均・SD、t、自由度、p、差の95%信頼区間、dz' },
+  one: { sec: '第11回', ex: '分析ツール「分散分析:一元配置」', ja: 'ANOVA → ANOVA(+ Post Hoc Tests)', chk: '外れ値・ばらつき(Levene)・人数', rep: '各群のn・平均・SD、F、自由度(2つ)、p、η²、多重比較(補正の方法)' },
+  two: { sec: '第12回', ex: '分析ツール「分散分析:繰り返しのある二元配置」', ja: 'ANOVA → ANOVA(Fixed Factors に2つ)', chk: '条件ごとの人数・ばらつき・外れ値', rep: 'セルごとの平均・SD、主効果A・B・交互作用のF・自由度・p・偏η²、交互作用のグラフ' },
+  cor: { sec: '第13回', ex: 'CORREL、散布図、T.DIST.2T', ja: 'Regression → Correlation', chk: '散布図(直線的か、外れ値はないか)', rep: 'n、r、自由度、p、rの95%信頼区間、散布図' },
+  chi: { sec: '第13回', ex: 'COUNTIF等で集計、CHISQ.TEST', ja: 'Frequencies → Contingency Tables', chk: '独立した度数データか、全期待度数1以上・5未満の割合', rep: 'クロス集計表(度数・%)、χ²、自由度、N、p、クラメールのV' },
+  out: { sec: '', ex: '', ja: '', chk: '', rep: '' }
+};
+/* ---------- 散布図の枠 ---------- */
+function frame(plot, d, o) {
+  o = o || {};
+  const muted = cssColor('--muted'), grid = cssColor('--grid'), axis = cssColor('--axis'), ink = cssColor('--ink');
+  const [x0, x1] = d.xr, [y0, y1] = d.yr, Rx = x1 - x0, Ry = y1 - y0;
+  plot.setView(x0 - 0.14 * Rx, x1 + 0.04 * Rx, y0 - 0.28 * Ry, y1 + 0.16 * Ry); plot.begin();
+  d.xt.forEach(v => { plot.drawLine(v, y0, v, y1, grid, 1); plot.drawText(String(v), plot.X(v), plot.Y(y0) + 16, muted, 'center', 11); });
+  d.yt.forEach(v => { plot.drawLine(x0, v, x1, v, grid, 1); plot.drawText(String(v), plot.X(x0) - 7, plot.Y(v) + 4, muted, 'right', 11); });
+  plot.drawLine(x0, y0, x1, y0, axis, 1.5); plot.drawLine(x0, y0, x0, y1, axis, 1.5);
+  plot.drawText(d.xl, plot.X((x0 + x1) / 2), plot.Y(y0) + 34, ink, 'center', 12);
+  plot.drawText(d.yl, plot.X(x0 - 0.14 * Rx) + 3, plot.Y(y1 + 0.16 * Ry) + 13, ink, 'left', 12);
+}
+function fitLine(plot, d, s, color, dash) {
+  const b = s.sxy / s.sxx, a = s.my - b * s.mx, [x0, x1] = d.xr, [y0, y1] = d.yr;
+  let lo = x0, hi = x1;
+  if (Math.abs(b) > 1e-9) { const xa = (y0 - a) / b, xb = (y1 - a) / b; lo = Math.max(x0, Math.min(xa, xb)); hi = Math.min(x1, Math.max(xa, xb)); }
+  if (hi > lo) plot.drawLine(lo, a + b * lo, hi, a + b * hi, color, 2.5, dash || [6, 4]);
+}
+/* ---------- 共通: CSV読み込み ---------- */
+function parseCSV(text) {
+  text = text.replace(/^﻿/, '').replace(/\r\n?/g, '\n').trim();
+  if (!text) return [];
+  const first = text.split('\n')[0], delim = (first.match(/\t/g) || []).length > (first.match(/,/g) || []).length ? '\t' : ',';
+  const rows = []; let row = [], cur = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) { if (ch === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === delim) { row.push(cur); cur = ''; }
+    else if (ch === '\n') { row.push(cur); rows.push(row); row = []; cur = ''; }
+    else cur += ch;
+  }
+  row.push(cur); rows.push(row);
+  return rows;
+}
+function readFileText(file, cb) { const r = new FileReader(); r.onload = () => cb(String(r.result)); r.readAsText(file, 'UTF-8'); }
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/* ---------- 図1: 今日の進め方 ---------- */
+function initFig1() {
+  const box = $('#f1-chips'); mkChips(box, ['データが十分ある場合', '対象人数が少ない場合', '練習データを使う場合', 'この授業の個人課題'], 3);
+  const T = [
+    { r: '対象となるデータの条件と変数を確認し、第1章から第6章までの手順を進めます。練習データは、手順に迷ったときの見本として使います。',
+      h: ['<b>使うデータ</b>:分析対象のデータ(必要に応じて <span class="tagp">練習・架空</span> で手順を確認)', '<b>今日つくるもの</b>:準備、方法の選択、整理したデータ、分析結果、結果の表、結果と考察の文章', '<b>注意</b>:除外・修正は、事前の基準と記録に従う。結果に都合のよい操作はしない'] },
+    { r: '検定の結果は「参考」にとどめ、記述統計とグラフを中心にまとめます。人数が少ないと、差があっても有意になりにくく、信頼区間も広くなります。',
+      h: ['<b>使うデータ</b>:対象人数の少ないデータ+ 手順の確認に <span class="tagp">練習・架空</span>', '<b>今日つくるもの</b>:整理したデータ、記述統計とグラフ、信頼区間つきの結果(「傾向」として)、結果と考察', '<b>注意</b>:「予備的な結果」と明記する。有意にならなくても、差がないとは書かない。人数を増やせる場合は、追加の計画も考える'] },
+    { r: '練習データで、分析の全工程を体験します。結果は練習用として扱い、個人課題の結果と混同しないようにします。',
+      h: ['<b>使うデータ</b>:<span class="tagp">練習・架空</span> データ', '<b>今日つくるもの</b>:準備シート、方法の選択、データ整理、分析結果、結果の表、結果と考察の文章', '<b>注意</b>:練習データの数値は、個人課題で分析する教員提供データの結果として書かない'] },
+    { r: '教員が用意した共通シナリオと受講者ごとの個別CSVを使って分析します。第6回の自由テーマ研究計画とは独立した課題です。',
+      h: ['<b>使うデータ</b>:教員提供の架空データ(共通シナリオ+個別CSV)', '<b>今日つくるもの</b>:この教材の手順に沿った分析結果と整理', '<b>注意</b>:学生自身によるデータ収集は行わない。課題固有の問い・条件・提出要件は別紙のシナリオ資料を確認する'] }
+  ];
+  function draw(i) {
+    $('#f1-readout').innerHTML = T[i].r;
+    $('#f1-rep').innerHTML = '<ul style="margin:0;padding-left:1.2em">' + T[i].h.map(x => `<li>${x}</li>`).join('') + '</ul>';
+  }
+  setupChips(box, v => draw(Number(v))); draw(3);
+}
+
+/* ---------- 図2: 分析準備シート ---------- */
+function initFig2() {
+  const F = { q: $('#f2-q'), h: $('#f2-h'), iv: $('#f2-iv'), dv: $('#f2-dv'), ivt: $('#f2-ivt'), dvt: $('#f2-dvt'), fa: $('#f2-fa'), lv: $('#f2-lv'), pr: $('#f2-pr'), n: $('#f2-n') };
+  const L = { cat: 'カテゴリ', num: '数値' };
+  function spec() { return { iv: F.ivt.value, dv: F.dvt.value, fa: Number(F.fa.value), lv: Number(F.lv.value), pr: Number(F.pr.value) }; }
+  function draw() {
+    const s = spec(), m = pickMethod(s), n = Number(F.n.value) || 0, w = [];
+    const miss = []; if (!F.q.value.trim()) miss.push('研究の問い'); if (!F.h.value.trim()) miss.push('仮説'); if (!F.iv.value.trim()) miss.push('独立変数'); if (!F.dv.value.trim()) miss.push('従属変数');
+    const g = s.fa === 2 ? 4 : (s.iv === 'cat' && s.dv === 'num' ? s.lv : 1);
+    if (m.ok && m.key !== 'cor' && m.key !== 'chi' && n > 0 && s.iv === 'cat' && n / g < 10) w.push(`1グループあたり約${nice(n / g, 1)}人です。10人に満たないと、検定の結果は不安定です(「予備的な結果」として扱います)。`);
+    if (m.key === 'cor' && n > 0 && n < 20) w.push('人数が少ないと、相関係数は大きくゆれます。散布図をよく見てください。');
+    if (m.key === 'chi' && n > 0 && n < 40) w.push('人数が少ないと、期待度数が5未満のマスが増えます。表を作ってから確認します。');
+    if (s.fa === 2 && s.iv === 'num') w.push('要因が2つのとき、独立変数はカテゴリ(条件)にします。');
+    $('#f2-rep').innerHTML = `<b>分析準備シート</b><br>問い:${esc(F.q.value) || '<span class="miss">(未記入)</span>'}<br>仮説:${esc(F.h.value) || '<span class="miss">(未記入)</span>'}<br>独立変数:${esc(F.iv.value) || '<span class="miss">(未記入)</span>'}(${L[F.ivt.value]}、要因${s.fa}つ、条件${s.lv === 3 ? '3つ以上' : '2つ'}、${s.pr ? '同じ人' : '別々の人'})<br>従属変数:${esc(F.dv.value) || '<span class="miss">(未記入)</span>'}(${L[F.dvt.value]})<br>人数:${n}人<br><b>方法の候補:${m.name}</b>`;
+    $('#f2-readout').innerHTML = (m.ok ? m.why : m.why) + (w.length ? '<br>' + w.join('<br>') : '') + (miss.length ? `<br>まだ書いていない項目:${miss.join('、')}` : '');
+  }
+  Object.values(F).forEach(el => { el.addEventListener('input', draw); el.addEventListener('change', draw); });
+  function setAll(o) { F.q.value = o.q; F.h.value = o.h; F.iv.value = o.iv; F.dv.value = o.dv; F.ivt.value = o.ivt; F.dvt.value = o.dvt; F.fa.value = o.fa; F.lv.value = o.lv; F.pr.value = o.pr; F.n.value = o.n; draw(); }
+  $('#f2-ex').addEventListener('click', () => setAll({ q: '新しいホーム画面は、従来の画面より、満足度が高いか', h: '新しいB案の方が、従来のA案より、満足度の平均が高い', iv: '画面のデザイン(A案・B案)', dv: '満足度(0〜100点)', ivt: 'cat', dvt: 'num', fa: '1', lv: '2', pr: '0', n: 40 }));
+  $('#f2-clear').addEventListener('click', () => setAll({ q: '', h: '', iv: '', dv: '', ivt: 'cat', dvt: 'num', fa: '1', lv: '2', pr: '0', n: 0 }));
+  $('#f2-save').addEventListener('click', () => {
+    const s = spec(); download('analysis_prep.csv', toCSV([['項目', '内容'], ['研究の問い', F.q.value], ['仮説', F.h.value], ['独立変数', F.iv.value], ['従属変数', F.dv.value], ['独立変数の種類', F.ivt.value], ['従属変数の種類', F.dvt.value], ['要因の数', s.fa], ['条件の数', s.lv], ['対応', s.pr], ['人数', F.n.value], ['方法の候補', pickMethod(s).name]]));
+  });
+  $('#f2-load').addEventListener('change', e => {
+    const f = e.target.files[0]; if (!f) return;
+    readFileText(f, t => {
+      const rows = parseCSV(t), m = {}; rows.forEach(r => { m[r[0]] = r[1] || ''; });
+      if (!('研究の問い' in m)) { $('#f2-readout').textContent = '読み込めませんでした。このページで保存したCSV(analysis_prep.csv)を選んでください。'; return; }
+      const pick = (el, v) => { if ([...el.options].some(o => o.value === v)) el.value = v; };
+      F.q.value = m['研究の問い']; F.h.value = m['仮説']; F.iv.value = m['独立変数']; F.dv.value = m['従属変数'];
+      pick(F.ivt, m['独立変数の種類']); pick(F.dvt, m['従属変数の種類']); pick(F.fa, m['要因の数']); pick(F.lv, m['条件の数']); pick(F.pr, m['対応']); F.n.value = Number(m['人数']) || 0; draw();
+    }); e.target.value = '';
+  });
+  draw();
+}
+
+/* ---------- 図3: 分析方法の選び方 ---------- */
+function initFig3() {
+  const S = { g: null, fa: null, lv: null, pr: null };
+  const q1 = $('#f3-q1'), q2 = $('#f3-q2'), q3 = $('#f3-q3'), q4 = $('#f3-q4');
+  mkChips(q1, ['平均を比べたい', '2つの数値の関係を知りたい', 'カテゴリ同士の関連を知りたい'], -1);
+  mkChips(q2, ['1つ', '2つ'], -1); mkChips(q3, ['2つ', '3つ以上'], -1); mkChips(q4, ['別々の人', '同じ人が全部の条件'], -1);
+  function res() {
+    let spec = null;
+    if (S.g === 'num') spec = { iv: 'num', dv: 'num' };
+    else if (S.g === 'cat') spec = { iv: 'cat', dv: 'cat' };
+    else if (S.g === 'mean' && S.fa != null) {
+      if (S.fa === 2 && S.pr != null) spec = { iv: 'cat', dv: 'num', fa: 2, lv: 2, pr: S.pr };
+      if (S.fa === 1 && S.lv != null && S.pr != null) spec = { iv: 'cat', dv: 'num', fa: 1, lv: S.lv, pr: S.pr };
+    }
+    return spec ? pickMethod(spec) : null;
+  }
+  function draw() {
+    $('#f3-b2').hidden = S.g !== 'mean'; $('#f3-b3').hidden = !(S.g === 'mean' && S.fa === 1);
+    $('#f3-b4').hidden = !(S.g === 'mean' && (S.fa === 2 || (S.fa === 1 && S.lv != null)));
+    $('#f3-n4').textContent = (S.fa === 2 ? '③' : '④') + ' 参加者は、別々の人か、同じ人か';
+    const m = res(), rep = $('#f3-rep'), ro = $('#f3-readout');
+    if (!m) { rep.innerHTML = '<span class="miss">質問に答えると、方法が出ます。</span>'; ro.textContent = 'まず、何を知りたいかを選びます。'; return; }
+    const I = MINFO[m.key];
+    rep.innerHTML = m.ok ? `<h4>${m.name}(${I.sec})</h4>Excel:${I.ex}<br>JASP:${I.ja}<br>前提の確認:${I.chk}<br>報告する主な項目:${I.rep}` : `<h4>${m.name}</h4>${m.why}`;
+    ro.textContent = m.ok ? m.why : '範囲外のときは、無理に近い方法を当てはめず、教員に相談します。';
+  }
+  setupChips(q1, v => { S.g = ['mean', 'num', 'cat'][Number(v)]; draw(); });
+  setupChips(q2, v => { S.fa = Number(v) + 1; draw(); });
+  setupChips(q3, v => { S.lv = Number(v) + 2; draw(); });
+  setupChips(q4, v => { S.pr = Number(v); draw(); });
+  draw();
+}
+
+/* ---------- 図4: どの分析を使う? ---------- */
+function initFig4() {
+  const M = ['対応のないt検定', '対応のあるt検定', '一元配置分散分析', '二元配置分散分析', '相関分析', 'カイ二乗検定', '範囲外(教員に相談)'];
+  const S = [
+    ['別々の20人ずつが、旧アイコンと新アイコンを使い、目的のボタンを見つけるまでの時間(秒)の平均を比べたい。', 0, '別々の2グループの平均 → <b>対応のないt検定</b>(第9回)。'],
+    ['同じ16人が、改善前と改善後の画面を使い、満足度の平均を比べたい。', 1, '同じ人の2条件 → <b>対応のあるt検定</b>(第10回)。'],
+    ['3種類のポスター案を、別々の人が評価した得点の平均を比べたい。', 2, '別々の3グループ → <b>一元配置分散分析</b>(第11回)。有意なら多重比較。'],
+    ['配色(2種類)× レイアウト(2種類)の4条件を、別々の人が評価した。組み合わせの効果も知りたい。', 3, '2つの要因 + 交互作用 → <b>二元配置分散分析</b>(第12回)。'],
+    ['画面の要素の数と、見やすさの評価(0〜100点)の関係を知りたい。', 4, '数値 × 数値 → <b>相関分析</b>(第13回)。まず散布図。'],
+    ['来場者の年代(3区分)と、選んだ見学コース(A・B・C)に関連があるか知りたい。', 5, 'カテゴリ × カテゴリ → <b>カイ二乗検定</b>(第13回)。'],
+    ['同じ12人が、3種類の画面を順番に使い、それぞれ満足度を答えた。3つの平均を比べたい。', 6, '同じ人が3条件 → 反復測定の分散分析で、<b>この授業の範囲外</b>です。2条件ずつのt検定を繰り返すのは避け、教員に相談します。'],
+    ['新旧2つの画面で、「正しく操作できた/できなかった」の人数を、別々の人たちで比べたい。', 5, '結果がカテゴリ(できた/できなかった)で、画面もカテゴリ → <b>カイ二乗検定</b>(2×2)。割合を比べる場面です。']
+  ];
+  const box = $('#f4-chips'); mkChips(box, S.map((_, i) => '場面' + (i + 1)), 0);
+  const qEl = $('#f4-q'), opts = $('#f4-opts'), ver = $('#f4-verdict'), out = $('#f4-readout');
+  function show(i) {
+    qEl.textContent = S[i][0];
+    opts.innerHTML = M.map((m, k) => `<button type="button" data-k="${k}">${m}</button>`).join('');
+    ver.innerHTML = ''; out.textContent = '分析のボタンを押してください。';
+    $$('button', opts).forEach(b => b.addEventListener('click', () => {
+      const k = Number(b.dataset.k), ok = k === S[i][1];
+      $$('button', opts).forEach(x => x.classList.remove('ok', 'ng')); b.classList.add(ok ? 'ok' : 'ng');
+      ver.innerHTML = `<div class="verdict ${ok ? 'pass' : 'fail'}">${ok ? '正解' : 'ちがいます'}</div>`;
+      out.innerHTML = ok ? S[i][2] : `「${M[k]}」ではありません。<b>データの種類</b>、<b>グループの数</b>、<b>同じ人かどうか</b>を、もう一度確認しましょう。`;
+    }));
+  }
+  setupChips(box, v => show(Number(v))); show(0);
+}
+
+/* ---------- 図5: 方法ごとのデータの形 ---------- */
+function initFig5() {
+  const box = $('#f5-chips'); mkChips(box, CK.map(c => META[c].lab), 0); let cur = 'C1';
+  const ROLE = {
+    C1: ['番号', 'グループ(独立変数)', '結果(従属変数)'], C2: ['番号', '条件1の結果', '条件2の結果'], C3: ['番号', 'グループ(独立変数)', '結果(従属変数)'],
+    C4: ['番号', '要因1', '要因2', '結果(従属変数)'], C5: ['番号', '変数x', '変数y'], C6: ['番号', 'カテゴリ1', 'カテゴリ2']
+  };
+  const NOTE = {
+    C1: '<b>グループを表す列</b>と<b>結果の列</b>の2列(縦長)。1人は1行です。別々の人なので、行数は、2グループの合計です。',
+    C2: '<b>同じ人の2条件を、横に並べます</b>(1人1行)。同じ行が、同じ人です。差は、行ごとに計算されます。',
+    C3: 'グループを表す列は、<b>3つ以上の水準</b>を含みます。1人は1行、1つのグループにだけ属します。',
+    C4: '<b>要因ごとに1列</b>ずつ、結果が1列。4つの組み合わせが、行ごとに分かれます。',
+    C5: '<b>変数ごとに1列</b>(2列)。同じ人の2つの数値が、同じ行に並びます。',
+    C6: '<b>カテゴリごとに1列</b>。クロス集計表は、この元データから作ります(1人は1マスにだけ入る)。'
+  };
+  function draw() {
+    const t = tableOf(cur), rows = t.rows.slice(0, 8);
+    $('#f5-tab').innerHTML = `<table class="sheet"><thead><tr>${t.head.map((_, i) => `<th>${String.fromCharCode(65 + i)}</th>`).join('')}</tr></thead><tbody><tr>${t.head.map(h => `<td class="l hl">${esc(h)}</td>`).join('')}</tr>${rows.map(r => `<tr>${r.map(v => `<td>${esc(v)}</td>`).join('')}</tr>`).join('')}<tr>${t.head.map(() => '<td class="nl">…</td>').join('')}</tr></tbody></table>`;
+    $('#f5-readout').innerHTML = `${NOTE[cur]}<br>列の役割:` + ROLE[cur].map((r, i) => `${esc(t.head[i])} = ${r}`).join('、') + `。全部で${t.rows.length}行(${t.rows.length}人)です。`;
+  }
+  setupChips(box, v => { cur = CK[Number(v)]; draw(); });
+  $('#f5-csv').addEventListener('click', () => download(META[cur].file, csvOf(cur)));
+  draw();
+}
+
+/* ---------- 図6: 入力ミスを探そう ---------- */
+const MESS = {
+  head: ['ID', '学科', '画面', '満足度', '作業時間_秒'],
+  rows: [[101, 'デザイン', 'A', '72', '45'], [102, 'デザイン', 'A', '65', '52'], [103, '工学', 'B', '58', '48'], [104, 'デザイン', 'B', '850', '41'], [105, '工学', 'A', '', '60'], [106, '工学', 'B', '70', 'なし'],
+    [107, 'デザイン系', 'A', '66', '55'], [108, 'デザイン', 'B', '81', '1分20秒'], [108, '工学', 'A', '63', '50'], [110, '工学', 'B', '77', '210'], [111, 'デザイン', 'A', '59', '47'], [112, '工学', 'B', '74', '43']]
+};
+const MESS_ANS = {
+  '3,3': ['満足度850', '0〜100の尺度の範囲外。85の打ち間違いかもしれない。<b>元の記録で確認</b>して直す。確認できなければ欠損にする。'],
+  '4,3': ['満足度が空欄', '欠損。<b>空欄のまま</b>にして、理由と人数を記録する(0を入れない)。'],
+  '5,4': ['作業時間「なし」', '数値の列に文字がある。測れなかったなら<b>空欄(欠損)</b>にする。'],
+  '6,1': ['学科「デザイン系」', '表記ゆれ。「デザイン」と<b>同じ表記に統一</b>する(別のグループとして数えられてしまう)。'],
+  '7,4': ['作業時間「1分20秒」', '単位が混ざっている。<b>秒に直して(80)</b>数値だけにする。'],
+  '8,0': ['IDの重複(108)', '同じIDが2行ある。二重入力か、IDの付け間違い(109?)かを、<b>元の記録で確認</b>する。'],
+  '7,0': ['IDの重複(108)', '同じIDが2行ある。二重入力か、IDの付け間違い(109?)かを、<b>元の記録で確認</b>する。'],
+  '9,4': ['作業時間210(外れ値の候補)', '他より大きいが、<b>入力ミスとは限らない</b>。元の記録を確認し、正しければ<b>そのまま使う</b>。「大きいから」という理由で消さない。']
+};
+function initFig6() {
+  const mk = new Set();
+  function draw(ans) {
+    const hit = (r, c) => MESS_ANS[r + ',' + c];
+    $('#f6-tab').innerHTML = `<table class="sheet"><thead><tr>${MESS.head.map((_, i) => `<th>${String.fromCharCode(65 + i)}</th>`).join('')}</tr></thead><tbody><tr>${MESS.head.map(h => `<td class="l hl">${h}</td>`).join('')}</tr>${MESS.rows.map((r, i) => `<tr>${r.map((v, j) => { const k = i + ',' + j, m = mk.has(k); let c = 'pk' + (m ? ' mk' : ''); if (ans) { if (m && hit(i, j)) c = 'pk mk mi'; else if (m) c = 'pk fa'; else if (hit(i, j)) c = 'pk mi'; } return `<td class="${c}" data-k="${k}" tabindex="0" role="button" aria-pressed="${m}">${esc(v) || '&nbsp;'}</td>`; }).join('')}</tr>`).join('')}</tbody></table>`;
+    $$('#f6-tab td.pk').forEach(td => { const f = () => { if (ans) return; const k = td.dataset.k; mk.has(k) ? mk.delete(k) : mk.add(k); draw(false); $('#f6-readout').textContent = `印を付けたマス:${mk.size}個`; }; td.addEventListener('click', f); td.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); f(); } }); });
+  }
+  function check() {
+    const keys = Object.keys(MESS_ANS); let found = 0, wrong = [];
+    const idSeen = mk.has('7,0') || mk.has('8,0');
+    keys.forEach(k => { if (k === '7,0') return; if (k === '8,0') { if (idSeen) found++; return; } if (mk.has(k)) found++; });
+    mk.forEach(k => { if (!MESS_ANS[k]) wrong.push(k); });
+    const total = 7;
+    draw(true);
+    $('#f6-readout').innerHTML = `見つけた:<b>${found} / ${total}</b>個。誤って印を付けたマス:${wrong.length}個(点線)。緑の枠が、問題のあるマスです。`;
+    const rep = $('#f6-rep'); rep.hidden = false;
+    rep.innerHTML = '<b>解説と対処</b><ul style="margin:4px 0 0;padding-left:1.2em">' + ['3,3', '4,3', '5,4', '6,1', '7,4', '8,0', '9,4'].map(k => `<li><b>${MESS_ANS[k][0]}</b>:${MESS_ANS[k][1]}</li>`).join('') + '</ul>' + (wrong.length ? '<p style="margin:6px 0 0">点線のマスは、問題ではありません(他の行と、同じ形式で入っています)。</p>' : '');
+    window.__f6 = { found, wrong: wrong.length };
+  }
+  $('#f6-check').addEventListener('click', check);
+  $('#f6-reset').addEventListener('click', () => { mk.clear(); $('#f6-rep').hidden = true; $('#f6-readout').textContent = ''; draw(false); });
+  $('#f6-csv').addEventListener('click', () => download('practice_messy.csv', toCSV([MESS.head, ...MESS.rows])));
+  draw(false);
+}
+
+/* ---------- 図7: 外れ値の扱い ---------- */
+function stripPlot(plot, groups, yr, ytitle, hi, stepArg) {
+  const muted = cssColor('--muted'), grid = cssColor('--grid'), axis = cssColor('--axis'), ink = cssColor('--ink'), K = groups.length;
+  const [y0, y1] = yr; plot.setView(-0.16 * K - 0.1, K + (MOB ? 0.55 : 0.3), y0 - 0.12 * (y1 - y0), y1 + 0.1 * (y1 - y0)); plot.begin();
+  const step = stepArg || (y1 - y0 > 150 ? 50 : 25);
+  for (let v = y0; v <= y1; v += step) { plot.drawLine(-0.1, v, K, v, grid, 1); plot.drawText(String(v), plot.X(-0.1) - 6, plot.Y(v) + 4, muted, 'right', 11); }
+  plot.drawLine(-0.1, y0, K, y0, axis, 1.5); plot.drawText(ytitle, plot.X(-0.1) + 4, plot.Y(y1 + 0.1 * (y1 - y0)) + 12, ink, 'left', 12);
+  groups.forEach((g, gi) => {
+    const cx = gi + 0.5, m = avg(g.v), jx = jitterX(g.v);
+    g.v.forEach((v, i) => { const isH = hi && hi.g === gi && hi.i === i; if (isH) { const gg = plot.ctx; gg.strokeStyle = cssColor('--bad'); gg.lineWidth = 2.5; gg.beginPath(); gg.arc(plot.X(cx + jx[i] * 2.2), plot.Y(v), 10, 0, PI * 2); gg.stroke(); } circle(plot, cx + jx[i] * 2.2, v, g.color, 5.5, 0.8); });
+    plot.drawLine(cx - 0.3, m, cx + 0.3, m, ink, 3, []);
+    plot.drawText(g.lab, plot.X(cx), plot.Y(y0) + 18, ink, 'center', 12);
+    plot.drawText('平均 ' + z1(m), plot.X(cx + 0.33), plot.Y(m) + 4, ink, 'left', 11);
+  });
+}
+function initFig7() {
+  const plot = new Plot($('#f7-canvas'), { aspect: MOB ? 0.95 : 0.5 }), box = $('#f7-chips');
+  mkChips(box, ['そのまま使う(168秒)', '除外する', '元の記録どおり、68秒に直す'], 0); let cur = 0;
+  const old = RAWD.O.old;
+  function data() {
+    if (cur === 0) return { nw: RAWD.O.new_out, hi: 3, R: ANA.Owith };
+    if (cur === 1) return { nw: RAWD.O.new_out.filter((_, i) => i !== 3), hi: -1, R: ANA.Owo };
+    return { nw: RAWD.O.new, hi: 3, R: ANA.Oorig };
+  }
+  const MSG = [
+    '<b>そのまま使う</b>:入力ミスと分かっているのに、そのまま使うと、平均差が0.3秒まで小さくなり、新画面の良さが見えなくなります。ミスは、元の記録で確認して直します。',
+    '<b>除外する</b>:p値は小さくなりましたが、<b>「結果に都合がよいから」という除外は、データの選別(研究不正)</b>です。事前に決めた基準も、元の記録の確認もない除外は、できません。除外するなら、人数と理由を報告し、しない場合の結果も示します。',
+    '<b>元の記録どおりに直す</b>:元の記録を確認して、入力ミスと分かったので、正しい値(68秒)に直しました。<b>これが、正しい扱いです</b>。結果は、有意ではありませんでした(p = .055)。「有意にならなかった」ことも、そのまま報告します(差の信頼区間も添えて)。'
+  ];
+  function draw() {
+    const D = data(), R = D.R;
+    stripPlot(plot, [{ lab: '旧画面', v: old, color: COOL() }, { lab: '新画面', v: D.nw, color: WARM() }], [0, 200], '作業時間(秒)', D.hi >= 0 ? { g: 1, i: D.hi } : null);
+    $('#f7-sg').innerHTML = `<div><b>${z1(R.m1 - R.m2)}</b><span>平均の差(旧 − 新、秒)</span></div><div><b>${z2(R.t)}</b><span>t(自由度${R.df})</span></div><div><b>${pBare(R.p)}</b><span>p値(${sigW(R.p)})</span></div>`;
+    $('#f7-readout').innerHTML = `旧画面 n = ${R.n1}、平均 ${z1(R.m1)}(SD ${z1(R.s1)}) / 新画面 n = ${R.n2}、平均 ${z1(R.m2)}(SD ${z1(R.s2)})。差の95%信頼区間 [${z1(R.lo)}, ${z1(R.hi)}]、d = ${z2(R.d)}。`;
+    $('#f7-rep').innerHTML = MSG[cur];
+    plot.canvas.setAttribute('aria-label', `作業時間の点グラフ。${['そのまま使う', '除外する', '68秒に直す'][cur]}。p = ${pBare(R.p)}`);
+  }
+  setupChips(box, v => { cur = Number(v); draw(); });
+  plot.onResize = draw; registerRedraw(draw); draw();
+  window.__f7 = () => ({ cur, p: data().R.p, t: data().R.t });
+}
+
+/* ---------- 図8: データの点検ツール ---------- */
+const CLEAN_CSV = () => csvOf('C1');
+const MESS_CSV = () => toCSV([MESS.head, ...MESS.rows]);
+function quant(sorted, q) { const h = (sorted.length - 1) * q, lo = Math.floor(h), hi = Math.ceil(h); return sorted[lo] + (sorted[hi] - sorted[lo]) * (h - lo); }
+function inspect(text) {
+  const rows = parseCSV(text);
+  if (rows.length < 2) return null;
+  const head = rows[0].map(h => h.trim()), body = rows.slice(1).filter(r => r.some(c => c.trim() !== '')), cols = [];
+  head.forEach((h, j) => {
+    const raw = body.map(r => (r[j] == null ? '' : r[j].trim())), nb = raw.filter(v => v !== ''), nums = nb.filter(v => v !== '' && !isNaN(Number(v)));
+    const isNum = nb.length > 0 && nums.length / nb.length >= 0.7 && !/^id$/i.test(h);
+    const c = { name: h, n: body.length, miss: raw.length - nb.length };
+    if (isNum) {
+      const v = nums.map(Number), s = v.slice().sort((a, b) => a - b), q1 = quant(s, 0.25), q3 = quant(s, 0.75), iq = q3 - q1;
+      const out = v.filter(x => x < q1 - 1.5 * iq || x > q3 + 1.5 * iq);
+      Object.assign(c, { type: '数値', bad: nb.filter(x => isNaN(Number(x))), min: s[0], max: s[s.length - 1], mean: avg(v), sd: v.length > 1 ? sdv(v) : NaN, out });
+    } else {
+      const cnt = {}; nb.forEach(x => { cnt[x] = (cnt[x] || 0) + 1; });
+      Object.assign(c, { type: /^id$/i.test(h) ? 'ID' : 'カテゴリ', cnt });
+      if (c.type === 'ID') c.dups = Object.keys(cnt).filter(k => cnt[k] > 1);
+    }
+    cols.push(c);
+  });
+  return { rows: body.length, cols };
+}
+function initFig8() {
+  let last = null;
+  function run(text) {
+    const R = inspect(text), tab = $('#f8-tab'), ro = $('#f8-readout');
+    if (!R) { tab.innerHTML = ''; ro.textContent = 'データを読み取れませんでした。1行目が変数名で、2行目からデータになっているか確認してください。'; $('#f8-csv').disabled = true; last = null; return; }
+    last = R; const cell = c => {
+      if (c.type === '数値') return [c.type, c.n - c.miss - c.bad.length, c.miss, c.bad.length ? esc(c.bad.slice(0, 3).join('、')) + (c.bad.length > 3 ? ' ほか' : '') : '', z2(c.min), z2(c.max), z2(c.mean), isNaN(c.sd) ? '' : z2(c.sd), c.out.length ? c.out.slice(0, 4).join('、') : ''];
+      if (c.type === 'ID') return [c.type, c.n - c.miss, c.miss, '', '', '', '', '', c.dups.length ? '重複:' + esc(c.dups.join('、')) : ''];
+      return [c.type, c.n - c.miss, c.miss, '', '', '', '', '', Object.keys(c.cnt).map(k => `${esc(k)}(${c.cnt[k]})`).join('、')];
+    };
+    tab.innerHTML = `<table class="sheet"><thead><tr><th>変数</th><th>種類</th><th>有効</th><th>欠損</th><th>数値でない値</th><th>最小</th><th>最大</th><th>平均</th><th>SD</th><th>外れ値の候補/値の一覧/重複</th></tr></thead><tbody>${R.cols.map(c => { const x = cell(c); return `<tr><td class="l hl">${esc(c.name)}</td><td class="l">${x[0]}</td>${x.slice(1, 8).map(v => `<td>${v}</td>`).join('')}<td class="l">${x[8]}</td></tr>`; }).join('')}</tbody></table>`;
+    const notes = []; R.cols.forEach(c => {
+      if (c.miss) notes.push(`「${esc(c.name)}」に欠損が${c.miss}件`);
+      if (c.type === '数値' && c.bad.length) notes.push(`「${esc(c.name)}」に数値でない値が${c.bad.length}件`);
+      if (c.type === '数値' && c.out.length) notes.push(`「${esc(c.name)}」に外れ値の候補が${c.out.length}件(確認用の目印)`);
+      if (c.type === 'ID' && c.dups.length) notes.push(`IDの重複:${esc(c.dups.join('、'))}`);
+      if (c.type === 'カテゴリ' && Object.keys(c.cnt).length > 1 && Object.keys(c.cnt).length <= 8) { const ks = Object.keys(c.cnt); if (ks.some(a => ks.some(b => a !== b && (a.includes(b) || b.includes(a))))) notes.push(`「${esc(c.name)}」に表記ゆれの疑い(${esc(ks.join('/'))})`); }
+    });
+    ro.innerHTML = `<b>${R.rows}行 × ${R.cols.length}列</b>を読み込みました。` + (notes.length ? '確認すること:<br>' + notes.join('<br>') : '大きな問題は見つかりませんでした。それでも、グラフで確認します。');
+    $('#f8-csv').disabled = false; window.__f8 = { R, notes };
+  }
+  $('#f8-s1').addEventListener('click', () => { $('#f8-ta').value = CLEAN_CSV(); run($('#f8-ta').value); });
+  $('#f8-s2').addEventListener('click', () => { $('#f8-ta').value = MESS_CSV(); run($('#f8-ta').value); });
+  $('#f8-go').addEventListener('click', () => run($('#f8-ta').value));
+  $('#f8-file').addEventListener('change', e => { const f = e.target.files[0]; if (!f) return; readFileText(f, t => { $('#f8-ta').value = t; run(t); }); e.target.value = ''; });
+  $('#f8-csv').addEventListener('click', () => {
+    if (!last) return;
+    download('data_check.csv', toCSV([['変数', '種類', '有効', '欠損', '数値でない値の数', '最小', '最大', '平均', 'SD', '外れ値の候補の数'], ...last.cols.map(c => [c.name, c.type, c.n - c.miss, c.miss, c.bad ? c.bad.length : '', c.min ?? '', c.max ?? '', c.mean != null ? nice(c.mean, 3) : '', c.sd != null && !isNaN(c.sd) ? nice(c.sd, 3) : '', c.out ? c.out.length : '']) ]));
+  });
+}
+/* ---------- 共通: グループ情報・出力表 ---------- */
+const GL = { C1: ['A案', 'B案'], C3: ['配色A', '配色B', '配色C'], C4: ['暖色×標準', '暖色×大', '寒色×標準', '寒色×大'] };
+function grpInfo(c) {
+  if (c === 'C1') return [RAWD.C1.A, RAWD.C1.B].map((v, i) => ({ lab: GL.C1[i], v, n: v.length, m: avg(v), s: sdv(v) }));
+  if (c === 'C2') return [['従来画面', RAWD.C2.before], ['改善画面', RAWD.C2.after]].map(([lab, v]) => ({ lab, v, n: v.length, m: avg(v), s: sdv(v) }));
+  if (c === 'C3') return ANA.C3.g.map((v, i) => ({ lab: GL.C3[i], v, n: v.length, m: avg(v), s: sdv(v) }));
+  if (c === 'C4') return ANA.C4.g.map((v, i) => ({ lab: GL.C4[i], v, n: v.length, m: avg(v), s: sdv(v) }));
+  return [];
+}
+const outCount = a => { const s = a.slice().sort((x, y) => x - y), q1 = quant(s, 0.25), q3 = quant(s, 0.75), i = q3 - q1; return a.filter(x => x < q1 - 1.5 * i || x > q3 + 1.5 * i).length; };
+const fp = p => pBare(p);
+const FA = (R, k) => `F(${R[k].df}, ${R.dfe}) = ${z2(R[k].F)}`;
+
+/* 出力の表(pick=true なら、押せる数値にする)。tips は、数値の意味 */
+function OUT(c, pick) {
+  const b = (k, v) => pick ? `<button type="button" class="pick" data-k="${k}">${v}</button>` : v;
+  const K = META[c].k, tips = {}; let h = '';
+  if (K === 'ind') {
+    const R = ANA.C1;
+    h = `<table class="jt"><thead><tr><th class="l">Independent Samples T-Test</th><th>t</th><th>df</th><th>p</th><th>Mean Diff.</th><th>95% CI</th><th>Cohen's d</th></tr></thead><tbody><tr><td class="l">満足度(Student)</td><td>${b('t', z2(R.t))}</td><td>${b('df', R.df)}</td><td>${b('p', fp(R.p))}</td><td>${b('md', z2(R.diff))}</td><td>${b('ci', `${z2(R.lo)}, ${z2(R.hi)}`)}</td><td>${b('d', z2(R.d))}</td></tr></tbody></table>`;
+    Object.assign(tips, { t: `<b>t = ${z2(R.t)}</b>:平均の差が、標準誤差の何個分か。絶対値が大きいほど、差は偶然では出にくい。符号は、引き算の順(B案 − A案)で決まります。`, df: `<b>自由度 = ${R.df}</b>:人数(${R.n1} + ${R.n2})から、グループ数(2)を引いた数。報告に書きます。`, p: `<b>p ${fmP(R.p)}</b>:「A案とB案の母平均に差がない」と仮定したとき、これ以上の差が出る確率。0.05より小さいので、<b>有意</b>です。ただし、差の大きさは、p値では分かりません。`, md: `<b>平均の差 = ${z2(R.diff)}点</b>(B案 − A案)。B案の方が、平均で約${z1(R.diff)}点高い。単位は、満足度と同じ(点)です。`, ci: `<b>差の95%信頼区間 [${z2(R.lo)}, ${z2(R.hi)}]</b>:母集団の差が、このあたりの範囲にあると考えられる。0を含まないので、有意であることとも合っています。`, d: `<b>Cohenのd = ${z2(R.d)}</b>:差を、グループ内のばらつき(SD)を単位にして表した効果量。目安は、0.2=小、0.5=中、0.8=大。大きい効果です(目安は絶対ではありません)。` });
+  }
+  if (K === 'pair') {
+    const R = ANA.C2;
+    h = `<table class="jt"><thead><tr><th class="l">Paired Samples T-Test</th><th>t</th><th>df</th><th>p</th><th>Mean Diff.</th><th>95% CI</th><th>Cohen's d</th></tr></thead><tbody><tr><td class="l">従来 − 改善(秒)</td><td>${b('t', z2(R.t))}</td><td>${b('df', R.df)}</td><td>${b('p', fp(R.p))}</td><td>${b('md', z2(R.md))}</td><td>${b('ci', `${z2(R.lo)}, ${z2(R.hi)}`)}</td><td>${b('d', z2(R.dz))}</td></tr></tbody></table>`;
+    Object.assign(tips, { t: `<b>t = ${z2(R.t)}</b>:同じ人ごとの「差」の平均が、標準誤差の何個分か。符号は、引き算の順(従来 − 改善)で決まります。`, df: `<b>自由度 = ${R.df}</b>:人数(${R.n})− 1。対応のある検定では、ペアの数で決まります。`, p: `<b>p ${fmP(R.p)}</b>:0.05より大きいので、<b>有意ではありません</b>。「差がない」と分かったのではなく、今回の人数では、差をはっきり言えなかったということです。`, md: `<b>差の平均 = ${z2(R.md)}秒</b>(従来 − 改善)。平均では、改善画面の方が約${z1(R.md)}秒短い(期待した向き)。`, ci: `<b>差の95%信頼区間 [${z2(R.lo)}, ${z2(R.hi)}]</b>:0を含みます。差が0である可能性も、7秒以上短くなる可能性も、残っているということです。`, d: `<b>dz = ${z2(R.dz)}</b>:差の平均を、差のSDで割った効果量(対応のあるデータ用)。中くらいの効果量ですが、人数が少なく、有意になりませんでした。` });
+  }
+  if (K === 'one') {
+    const R = ANA.C3;
+    h = `<table class="jt"><thead><tr><th class="l">ANOVA</th><th>Sum of Squares</th><th>df</th><th>Mean Square</th><th>F</th><th>p</th><th>η²</th></tr></thead><tbody><tr><td class="l">配色案</td><td>${z1(R.ssb)}</td><td>${b('dfb', R.dfb)}</td><td>${z1(R.msb)}</td><td>${b('F', z2(R.F))}</td><td>${b('p', fp(R.p))}</td><td>${b('eta', z2(R.eta2))}</td></tr><tr><td class="l">Residuals</td><td>${z1(R.ssw)}</td><td>${b('dfw', R.dfw)}</td><td>${z1(R.msw)}</td><td></td><td></td><td></td></tr></tbody></table>
+    <table class="jt" style="margin-top:8px"><thead><tr><th class="l">Post Hoc(Tukey)</th><th>Mean Difference</th><th>p(Tukey)</th></tr></thead><tbody>${R.tuk.map((t, i) => `<tr><td class="l">${GL.C3[t.j]} − ${GL.C3[t.i]}</td><td>${z2(t.d)}</td><td>${b('ph' + i, fp(t.p))}</td></tr>`).join('')}</tbody></table>`;
+    Object.assign(tips, { dfb: `<b>自由度1 = ${R.dfb}</b>:グループ数(3)− 1。Fは、自由度が2つ(${R.dfb}, ${R.dfw})。`, dfw: `<b>自由度2 = ${R.dfw}</b>:人数(${R.N})− グループ数(3)。`, F: `<b>F = ${z2(R.F)}</b>:グループの間のばらつきが、グループの中のばらつきの何倍か。1より大きいほど、グループ間の差が目立つ。`, p: `<b>p ${fmP(R.p)}</b>:3つの母平均がすべて等しいと仮定したとき、これ以上のFが出る確率。有意なので、「少なくとも1組は違う」と言えます。どの組かは、多重比較で調べます。`, eta: `<b>η² = ${z2(R.eta2)}</b>:全体のばらつきのうち、グループの違いで説明できる割合(約${Math.round(R.eta2 * 100)}%)。目安は、0.01=小、0.06=中、0.14=大。` });
+    R.tuk.forEach((t, i) => { tips['ph' + i] = `<b>${GL.C3[t.j]} − ${GL.C3[t.i]}:p(Tukey) ${fmP(t.p)}</b>。${t.p < 0.05 ? '有意です。この2つの配色案の間には、差があると言えます。' : '有意ではありません。この組では、差を言えません。'}多重比較は、組を増やすほど、基準を厳しくして誤りを防ぎます。`; });
+  }
+  if (K === 'two') {
+    const R = ANA.C4, row = (nm, k) => `<tr><td class="l">${nm}</td><td>${z1(R[k].ss)}</td><td>${R[k].df}</td><td>${z1(R[k].ms)}</td><td>${b('F' + k, z2(R[k].F))}</td><td>${b('p' + k, fp(R[k].p))}</td><td>${b('e' + k, z2(R[k].pe))}</td></tr>`;
+    h = `<table class="jt"><thead><tr><th class="l">ANOVA</th><th>Sum of Squares</th><th>df</th><th>Mean Square</th><th>F</th><th>p</th><th>η²p</th></tr></thead><tbody>${row('配色', 'A')}${row('文字サイズ', 'B')}${row('配色 ✻ 文字サイズ', 'AB')}<tr><td class="l">Residuals</td><td>${z1(R.E.ss)}</td><td>${R.E.df}</td><td>${z1(R.E.ms)}</td><td></td><td></td><td></td></tr></tbody></table>`;
+    const nm = { A: '配色の主効果', B: '文字サイズの主効果', AB: '配色と文字サイズの交互作用' };
+    ['A', 'B', 'AB'].forEach(k => {
+      tips['F' + k] = `<b>${nm[k]}:${FA(R, k)}</b>。自由度は(${R[k].df}, ${R.dfe})。${k === 'AB' ? '交互作用のFは、「一方の要因の効果が、もう一方の条件で違う」ことの大きさを表します。' : '主効果は、もう一方の要因を平均したときの、この要因の効果です。'}`;
+      tips['p' + k] = `<b>${nm[k]}:p ${fmP(R[k].p)}</b>。${R[k].p < 0.05 ? '有意です。' : '有意ではありません。'}${k === 'AB' && R[k].p < 0.05 ? '交互作用が有意なときは、主効果だけで結論を出さず、交互作用のグラフで、組み合わせごとの違いを見ます(第12回)。' : ''}`;
+      tips['e' + k] = `<b>${nm[k]}:偏η² = ${z2(R[k].pe)}</b>。その効果が、誤差を除いたばらつきのうち、説明する割合。目安は、0.01=小、0.06=中、0.14=大。`;
+    });
+  }
+  if (K === 'cor') {
+    const R = ANA.C5;
+    h = `<table class="jt"><thead><tr><th class="l">Pearson Correlations</th><th>n</th><th>Pearson's r</th><th>p</th><th>95% CI(下限, 上限)</th></tr></thead><tbody><tr><td class="l">要素数 — 見やすさ</td><td>${b('n', R.n)}</td><td>${b('r', z2(R.r))}</td><td>${b('p', fp(R.p))}</td><td>${b('ci', `${z2(R.lo)}, ${z2(R.hi)}`)}</td></tr></tbody></table>`;
+    Object.assign(tips, { n: `<b>n = ${R.n}</b>:人数(点の数)。自由度は n − 2 = ${R.df}。`, r: `<b>r = ${z2(R.r)}</b>:符号は向き(正=右上がり)、絶対値は強さ。${z2(Math.abs(R.r))}は、「中程度」の相関。<b>この研究の仮説(負の相関)とは、逆向き</b>です。rそのものが効果量です。`, p: `<b>p ${fmP(R.p)}</b>:「母集団の相関が0」と仮定したとき、これ以上のrが出る確率。有意ですが、相関の強さや因果は、p値では分かりません。`, ci: `<b>rの95%信頼区間 [${z2(R.lo)}, ${z2(R.hi)}]</b>:母集団の相関が、このあたりにあると考えられる。幅が広く、弱い相関から強めの相関までを含みます。` });
+  }
+  if (K === 'chi') {
+    const R = ANA.C6;
+    h = `<table class="jt"><thead><tr><th class="l">χ² Tests</th><th>Value</th><th>df</th><th>p</th></tr></thead><tbody><tr><td class="l">χ²</td><td>${b('chi', z2(R.chi2))}</td><td>${b('df', R.df)}</td><td>${b('p', fp(R.p))}</td></tr><tr><td class="l">N</td><td>${b('N', R.N)}</td><td></td><td></td></tr></tbody></table>
+    <table class="jt" style="margin-top:8px"><thead><tr><th class="l">Nominal(関連の強さ)</th><th>Value</th></tr></thead><tbody><tr><td class="l">Cramér's V</td><td>${b('V', z2(R.V))}</td></tr></tbody></table>
+    <table class="jt" style="margin-top:8px"><thead><tr><th class="l">期待度数</th>${C6C.map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${R.e.map((r, i) => `<tr><td class="l">${C6R[i]}</td>${r.map((v, j) => `<td>${j === 0 && i === 0 ? b('E', z2(v)) : z2(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+    Object.assign(tips, { chi: `<b>χ² = ${z2(R.chi2)}</b>:各マスの(観測 − 期待)² ÷ 期待 の合計。ずれが大きいほど大きい。`, df: `<b>自由度 = ${R.df}</b>:(行の数 − 1) × (列の数 − 1) = (3 − 1)(2 − 1)。`, p: `<b>p ${fmP(R.p)}</b>:「利用頻度と通知案に関連がない」と仮定したとき、これ以上のずれが出る確率。有意です。`, N: `<b>N = ${R.N}</b>:全体の人数。報告に、χ²と一緒に書きます。`, V: `<b>クラメールのV = ${z2(R.V)}</b>:関連の強さ(0〜1)。2×k表では、目安は0.1=小、0.3=中、0.5=大。<b>小〜中くらい</b>の関連です。`, E: `<b>期待度数</b>:関連がないとしたときの人数。例:毎日 × A案 = ${R.rt[0]} × ${R.ct[0]} ÷ ${R.N} = ${z2(R.e[0][0])}。5未満のマスは${R.small}個で、検定の条件を満たしています。` });
+  }
+  return { h, tips };
+}
+
+/* ---------- 図9: 分析の一連の流れ ---------- */
+function initFig9() {
+  const plot = new Plot($('#f9-canvas'), { aspect: MOB ? 0.95 : 0.5 }), box = $('#f9-chips'), cv = $('#f9-canvas');
+  mkChips(box, CK.map(c => META[c].lab), 0); let cur = 'C1', st = 0;
+  const TT = ['データ', '記述統計とグラフ', '前提の確認', '検定', '効果量と信頼区間'];
+  function groupTab(c) {
+    const G = grpInfo(c); return `<table class="sheet"><thead><tr><th>条件</th><th>n</th><th>平均</th><th>SD</th></tr></thead><tbody>${G.map(g => `<tr><td class="l hl">${g.lab}</td><td>${g.n}</td><td>${z1(g.m)}</td><td>${z1(g.s)}</td></tr>`).join('')}</tbody></table>`;
+  }
+  function crossTab(R, pct) { return `<table class="sheet"><thead><tr><th></th>${C6C.map(x => `<th>${x}</th>`).join('')}<th>合計</th></tr></thead><tbody>${R.o.map((r, i) => `<tr><td class="l hl">${C6R[i]}</td>${r.map((v, j) => `<td>${v}${pct ? `(${Math.round(100 * v / R.rt[i])}%)` : ''}</td>`).join('')}<td>${R.rt[i]}</td></tr>`).join('')}</tbody></table>`; }
+  function drawChart() {
+    const c = cur, K = META[c].k;
+    if (K === 'ind' || K === 'one') { const G = grpInfo(c); stripPlot(plot, G.map((g, i) => ({ lab: g.lab, v: g.v, color: [COOL(), WARM(), GOOD()][i] })), [0, 100], '満足度(点)'); }
+    else if (K === 'pair') {
+      const G = grpInfo(c), muted = cssColor('--muted'), grid = cssColor('--grid'), axis = cssColor('--axis'), ink = cssColor('--ink'), y0 = 10, y1 = 80;
+      plot.setView(-0.9, 1.6, y0 - 12, y1 + 6); plot.begin();
+      for (let v = 20; v <= y1; v += 20) { plot.drawLine(-0.3, v, 1.3, v, grid, 1); plot.drawText(String(v), plot.X(-0.3) - 6, plot.Y(v) + 4, muted, 'right', 11); }
+      plot.drawLine(-0.3, y0, 1.3, y0, axis, 1.5); plot.drawText('作業時間(秒)', plot.X(-0.3) + 4, plot.Y(y1 + 6) + 12, ink, 'left', 12);
+      G[0].v.forEach((v, i) => { plot.drawLine(0, v, 1, G[1].v[i], muted, 1.2, []); circle(plot, 0, v, COOL(), 4.5, 0.8); circle(plot, 1, G[1].v[i], WARM(), 4.5, 0.8); });
+      plot.drawLine(0, G[0].m, 1, G[1].m, ink, 3.5, []); [0, 1].forEach(i => { plot.drawText(G[i].lab, plot.X(i), plot.Y(y0) + 16, ink, 'center', 12); plot.drawText('平均 ' + z1(G[i].m), plot.X(i), plot.Y(y0) + 31, ink, 'center', 11); });
+    } else if (K === 'two') {
+      const G = grpInfo('C4'), muted = cssColor('--muted'), grid = cssColor('--grid'), axis = cssColor('--axis'), ink = cssColor('--ink');
+      plot.setView(-0.9, 1.9, -12, 106); plot.begin();
+      for (let v = 0; v <= 100; v += 25) { plot.drawLine(-0.3, v, 1.3, v, grid, 1); plot.drawText(String(v), plot.X(-0.3) - 6, plot.Y(v) + 4, muted, 'right', 11); }
+      plot.drawLine(-0.3, 0, 1.3, 0, axis, 1.5); plot.drawText('見やすさ(点)', plot.X(-0.3) + 4, plot.Y(106) + 12, ink, 'left', 12);
+      [[0, 1, WARM(), '暖色'], [2, 3, COOL(), '寒色']].forEach(([a, b, col, nm]) => {
+        plot.drawLine(0, G[a].m, 1, G[b].m, col, 3.5, []); [[a, 0], [b, 1]].forEach(([k, x]) => { circle(plot, x, G[k].m, col, 7, 1); const other = nm === '暖色' ? G[k + 2].m : G[k - 2].m, up = G[k].m >= other; plot.drawText(z1(G[k].m), plot.X(x), plot.Y(G[k].m) + (up ? -11 : 20), col, 'center', 12); });
+        plot.drawText(nm, plot.X(1.33), plot.Y(G[b].m) + 4, col, 'left', 13);
+      });
+      plot.drawText('文字サイズ:標準', plot.X(0), plot.Y(0) + 18, ink, 'center', 12); plot.drawText('大', plot.X(1), plot.Y(0) + 18, ink, 'center', 12);
+    } else if (K === 'cor') {
+      const d = { xr: [0, 24], yr: [0, 100], xt: [0, 6, 12, 18, 24], yt: [0, 25, 50, 75, 100], xl: '画面の要素数(個)', yl: '見やすさ(点)' }, R = ANA.C5;
+      frame(plot, d); fitLine(plot, d, R, WARM(), [6, 4]); RAWD.C5.x.forEach((v, i) => circle(plot, v, RAWD.C5.y[i], WARM(), 5.5, 0.8));
+    } else {
+      const R = ANA.C6, muted = cssColor('--muted'), ink = cssColor('--ink'), grid = cssColor('--grid');
+      plot.setView(MOB ? -62 : -36, 112, -0.4, 3.1); plot.begin();
+      [0, 25, 50, 75, 100].forEach(v => { plot.drawLine(v, 0, v, 3, grid, 1); plot.drawText(v + '%', plot.X(v), plot.Y(0) + 16, muted, 'center', 11); });
+      R.o.forEach((r, i) => { const y = 2.5 - i, p = 100 * r[0] / R.rt[i]; plot.drawText(C6R[i], plot.X(-1), plot.Y(y) + 4, ink, 'right', 12); rect(plot, 0, y - 0.3, p, y + 0.3, WARM(), 0.85); rect(plot, p, y - 0.3, 100, y + 0.3, COOL(), 0.85); plot.drawText(`A案 ${Math.round(p)}%`, plot.X(p / 2), plot.Y(y) + 4, '#fff', 'center', 11); plot.drawText(`B案 ${Math.round(100 - p)}%`, plot.X((p + 100) / 2), plot.Y(y) + 4, '#fff', 'center', 11); });
+    }
+    cv.setAttribute('aria-label', META[c].title + 'のグラフ');
+  }
+  function render() {
+    const c = cur, K = META[c].k, t = tableOf(c), P = $('#f9-panel'), ro = $('#f9-readout'); let h = '', r = '';
+    cv.style.display = st === 1 ? '' : 'none';
+    if (st === 0) {
+      h = `<table class="sheet"><thead><tr>${t.head.map((_, i) => `<th>${String.fromCharCode(65 + i)}</th>`).join('')}</tr></thead><tbody><tr>${t.head.map(x => `<td class="l hl">${esc(x)}</td>`).join('')}</tr>${t.rows.slice(0, 8).map(r => `<tr>${r.map(v => `<td>${esc(v)}</td>`).join('')}</tr>`).join('')}<tr>${t.head.map(() => '<td class="nl">…</td>').join('')}</tr></tbody></table>`;
+      r = `1行が1人です。全部で<b>${t.rows.length}行</b>。欠損・入力ミス・外れ値は、第3章の方法で確認済みとします(<span class="tagp">練習・架空</span>)。`;
+    }
+    if (st === 1) {
+      if (K === 'cor') { const R = ANA.C5; h = `<table class="sheet"><thead><tr><th>変数</th><th>n</th><th>平均</th><th>SD</th></tr></thead><tbody><tr><td class="l hl">要素数</td><td>${R.n}</td><td>${z1(avg(RAWD.C5.x))}</td><td>${z1(sdv(RAWD.C5.x))}</td></tr><tr><td class="l hl">見やすさ</td><td>${R.n}</td><td>${z1(avg(RAWD.C5.y))}</td><td>${z1(sdv(RAWD.C5.y))}</td></tr></tbody></table>`; r = '散布図では、点が<b>右上がり</b>に並んでいます。仮説(要素が多いほど見やすさが低い)とは逆向きに見えます。'; }
+      else if (K === 'chi') { h = crossTab(ANA.C6, true); r = '利用頻度が高い人ほど、A案を選ぶ割合が高いように見えます(積み上げ棒グラフ)。'; }
+      else if (K === 'pair') { const R = ANA.C2; h = groupTab(c) + `<p class="note" style="margin:6px 0 0">差(従来 − 改善)の平均 ${z1(R.md)}秒、SD ${z1(R.sd)}秒</p>`; r = '線でつないだグラフでは、多くの人で、改善画面の方が短い(線が右下がり)ですが、人によって差が違います。'; }
+      else { h = groupTab(c); r = K === 'two' ? '暖色は、文字サイズが大きいと見やすさが大きく上がりますが、寒色はあまり変わりません(線が平行でない)。' : '点(1人1点)と平均の線を、あわせて見ます。分布の重なりも、確認します。'; }
+    }
+    if (st === 2) {
+      const L = x => x < 0.05 ? `有意(p ${fmP(x)})` : `有意でない(p ${fmP(x)})`;
+      if (K === 'ind') { const R = ANA.C1; r = `外れ値の候補:A案 ${outCount(RAWD.C1.A)}件、B案 ${outCount(RAWD.C1.B)}件。SDは ${z1(R.s1)} と ${z1(R.s2)} で、近い値。Levene検定:p ${fmP(R.levP)}(${R.levP < 0.05 ? 'ばらつきが違う' : 'ばらつきが大きく違うとは言えない'})。Welchのt検定でも p ${fmP(R.pw)} で、結論は同じです。`; }
+      if (K === 'pair') { r = `差の外れ値の候補:${outCount(ANA.C2.d)}件。人数は${ANA.C2.n}人と少なめなので、<b>結果は、慎重に読みます</b>。`; }
+      if (K === 'one') { const R = ANA.C3; r = `外れ値の候補:${R.g.map((g, i) => GL.C3[i] + ' ' + outCount(g) + '件').join('、')}。人数は、各${R.ns[0]}人で同じ。Levene検定:p ${fmP(R.levP)}(ばらつきが大きく違うとは言えない)。`; }
+      if (K === 'two') { const R = ANA.C4; r = `各セルの人数は${R.n}人ずつで同じ。SDは${R.s.map(z1).join('、')}で近い値。Levene検定:p ${fmP(R.levP)}。外れ値の候補は、${R.s.length ? RAWD.C4 && C4K.map(k => outCount(RAWD.C4[k])).reduce((a, b) => a + b, 0) : 0}件です。`; }
+      if (K === 'cor') { const R = ANA.C5; r = `散布図は、直線的で、極端な外れ値はありません。参考として、スピアマンの順位相関は ρ = ${z2(R.rs)} で、同じ向きです。`; }
+      if (K === 'chi') { const R = ANA.C6; r = `期待度数の最小は ${z2(Math.min(...R.e.flat()))} で、5未満のマスは${R.small}個(${Math.round(100 * R.share)}%)。検定の条件を満たしています。1人は1マスにだけ入っています。`; }
+      h = `<div class="rep">${r}</div>`; r = '前提を満たさないときは、4.4の表のように、別の方法や相談を考えます。';
+    }
+    if (st === 3) { h = OUT(c, false).h; r = K === 'cor' ? '数値を押して意味を読む練習は、図11で行います。' : '数値の意味は、図11で、1つずつ確認します。'; }
+    if (st === 4) {
+      let T = []; const R = ANA[c];
+      if (K === 'ind') T = [[z2(R.d), 'Cohenのd'], [z2(R.diff), '平均の差(点)'], [`[${z2(R.lo)}, ${z2(R.hi)}]`, '差の95%信頼区間']];
+      if (K === 'pair') T = [[z2(R.dz), 'dz'], [z2(R.md), '差の平均(秒)'], [`[${z2(R.lo)}, ${z2(R.hi)}]`, '差の95%信頼区間']];
+      if (K === 'one') T = [[z2(R.eta2), 'η²'], [z2(R.F), `F(${R.dfb}, ${R.dfw})`], [R.tuk.filter(t => t.p < 0.05).map(t => GL.C3[t.j] + '−' + GL.C3[t.i]).join('、') || 'なし', '有意な組(Tukey)']];
+      if (K === 'two') T = [[z2(R.AB.pe), '交互作用の偏η²'], [z2(R.B.pe), '文字サイズの偏η²'], [z2(R.A.pe), '配色の偏η²']];
+      if (K === 'cor') T = [[z2(R.r), 'r(効果量そのもの)'], [z2(R.r * R.r), 'r²(説明できる割合)'], [`[${z2(R.lo)}, ${z2(R.hi)}]`, 'rの95%信頼区間']];
+      if (K === 'chi') T = [[z2(R.V), 'クラメールのV'], [z2(R.chi2), `χ²(${R.df}, N = ${R.N})`], [pBare(R.p), 'p値']];
+      h = `<div class="sg">${T.map(x => `<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('')}</div>`;
+      r = {
+        ind: '差は約10点で、dは約0.9(大きい)。信頼区間は、約2.6〜17点。<b>有意で、かつ、差も実用上意味のありそうな大きさ</b>です(研究目的で最終判断)。',
+        pair: '差は約3.4秒で、dzは約0.4。信頼区間が0を含み、<b>有意ではない</b>ものの、短くなる可能性を否定できない結果です(人数が少ない)。',
+        one: 'η²は約0.17(大きめ)。多重比較では、配色Aと配色Cの間だけが有意でした。<b>全体のFが有意でも、すべての組に差があるわけではありません</b>。',
+        two: '交互作用が有意で、偏η²も大きめ。<b>主効果だけで結論を出さず</b>、組み合わせごとの違い(暖色で文字サイズの効果が大きい)を読みます。',
+        cor: 'rは約0.42(中程度)で、有意。ただし、<b>仮説とは逆の向き</b>。r²は約0.17で、見やすさのばらつきの約17%を、要素数で説明できます。',
+        chi: 'Vは約0.25(小〜中)。有意ですが、関連の強さは、それほど大きくありません。どのマスで偏りが大きいかも、見ます。'
+      }[K];
+    }
+    P.innerHTML = h; ro.innerHTML = r;
+    if (st === 1) { plot.fit(); drawChart(); }
+  }
+  stepper('f9', TT, s => { st = s; render(); });
+  setupChips(box, v => { cur = CK[Number(v)]; render(); });
+  $('#f9-story').innerHTML = '';
+  const story = () => { $('#f9-story').innerHTML = `<b>${META[cur].title}</b>(<span class="tagp">練習・架空</span>)<br>${META[cur].story}<br>仮説:${META[cur].hyp}`; };
+  story(); setupChips(box, () => story());
+  plot.onResize = () => { if (st === 1) drawChart(); }; registerRedraw(() => { if (st === 1) drawChart(); });
+  $('#f9-csv').addEventListener('click', () => download(META[cur].file, csvOf(cur)));
+  window.__f9 = () => ({ cur, st });
+}
+
+/* ---------- 図10: Excel・JASPの操作 ---------- */
+function initFig10() {
+  const mbox = $('#f10-m'), sbox = $('#f10-sw'); mkChips(mbox, CK.map(c => META[c].name), 0); mkChips(sbox, ['Excel', 'JASP'], 0);
+  let cm = 'C1', sw = 0, st = 0;
+  const jopt = rows => `<div class="jopt">${rows.map(([t, on]) => `<div class="row ${on ? 'on' : ''}"><span class="box-i">${on ? '✓' : ''}</span><span>${t}</span></div>`).join('')}</div>`;
+  const code = s => `<span class="mono">${s}</span>`;
+  const S = () => {
+    const R1 = ANA.C1, R2 = ANA.C2, R3 = ANA.C3, R4 = ANA.C4, R5 = ANA.C5, R6 = ANA.C6;
+    return {
+      C1: [
+        ['データを開く', 'CSV(練習データ)をExcelで開く。分析ツールを使うには、<b>グループごとに列を分ける</b>と便利(A案をE列、B案をF列にコピー)。1行目は変数名。'],
+        ['平均・SD', `平均:${code('=AVERAGE(E2:E21)')} → ${z1(R1.m2)}、SD:${code('=STDEV.S(E2:E21)')} → ${z1(R1.s2)}(A案の例)。`],
+        ['検定(関数)', `${code('=T.TEST(E2:E21,F2:F21,2,2)')} → p = ${fp(R1.p)}。最後の引数:2=等分散を仮定(Student)、3=Welch。<b>p値だけが返る</b>(tや信頼区間は出ない)。`],
+        ['検定(分析ツール)', '「データ」→「データ分析」→「t検定:等分散を仮定した2標本」。変数1=A案、変数2=B案を選び、「ラベル」にチェック。出力に、t、P(T&lt;=t)両側、t境界値(両側)が出る。'],
+        ['効果量・信頼区間', `d =(平均の差)÷(プールしたSD)。信頼区間 = 差 ± ${code('T.INV.2T(0.05,38)')} × 標準誤差。結果:d = ${z2(R1.d)}、差 = ${z2(R1.diff)}、95%CI [${z2(R1.lo)}, ${z2(R1.hi)}]。`]
+      ],
+      C2: [
+        ['データを開く', '1人1行で、<b>従来画面を1列、改善画面を隣の列</b>に並べる(練習データのとおり)。同じ行が、同じ人です。'],
+        ['差の列をつくる', `D列に差:${code('=B2-C2')} を下へコピー。差の平均:${code('=AVERAGE(D2:D17)')} → ${z2(R2.md)}、SD:${code('=STDEV.S(D2:D17)')} → ${z2(R2.sd)}。`],
+        ['検定(関数)', `${code('=T.TEST(B2:B17,C2:C17,2,1)')} → p = ${fp(R2.p)}。最後の引数 <b>1=対応あり</b>。2にすると、別の検定になってしまう。`],
+        ['検定(分析ツール)', '「データ分析」→「t検定:一対の標本による平均の検定」。変数1=従来、変数2=改善。出力:平均、分散、観測数、t、P(T&lt;=t)両側。'],
+        ['効果量・信頼区間', `dz = 差の平均 ÷ 差のSD = ${z2(R2.dz)}。信頼区間 = 差の平均 ± ${code('T.INV.2T(0.05,15)')} × SD/√16 → [${z2(R2.lo)}, ${z2(R2.hi)}]。`]
+      ],
+      C3: [
+        ['データを開く', '分析ツールの一元配置は、<b>グループごとに列を分けて</b>、隣り合わせに並べる(配色A・B・Cを3列)。'],
+        ['記述統計', `各列に ${code('=AVERAGE()')}、${code('=STDEV.S()')}。平均は ${R3.m.map(z1).join('、')}。`],
+        ['分散分析(分析ツール)', '「データ分析」→「分散分析:一元配置」。入力範囲=3列、データ方向=列、ラベルにチェック。有意水準α=0.05。'],
+        ['出力の読み取り', `分散分析表の「グループ間」「グループ内」から、F = ${z2(R3.F)}、自由度(${R3.dfb}, ${R3.dfw})、P値 = ${fp(R3.p)}。η² = 変動(グループ間)÷変動(合計) = ${z2(R3.eta2)}(手計算)。`],
+        ['多重比較', 'Excelの標準機能には、<b>テューキー法はありません</b>。多重比較は、JASPで行います(Post Hoc Tests)。Excelで、組ごとにt検定を繰り返すのは、避けます。']
+      ],
+      C4: [
+        ['データを開く', '分析ツールの二元配置(繰り返しあり)は、<b>行と列で2つの要因を表す形</b>に並べ直す(行=文字サイズ、列=配色、各セル10人分)。<b>各条件の人数を同じ</b>にする。'],
+        ['分析ツールを開く', '「データ分析」→「分散分析:繰り返しのある二元配置」。入力範囲=見出しを含む全体、1標本あたりの行数=10。'],
+        ['出力の読み取り', `分散分析表に、標本(行の要因)、列(列の要因)、交互作用、繰り返し誤差が出る。交互作用:${FA(R4, 'AB')}、p = ${fp(R4.AB.p)}。`],
+        ['偏η²', `偏η² = 効果の変動 ÷(効果の変動 + 誤差の変動)。交互作用 = ${z2(R4.AB.pe)}、文字サイズ = ${z2(R4.B.pe)}、配色 = ${z2(R4.A.pe)}(手計算)。`],
+        ['グラフ', '条件ごとの平均を、折れ線グラフ(交互作用のグラフ)にする。線が<b>平行でなければ</b>、交互作用がありそう。']
+      ],
+      C5: [
+        ['データを開く', 'A列=ID、B列=要素数、C列=見やすさ。<b>まず散布図</b>を描く(挿入 → 散布図)。'],
+        ['相関係数', `${code('=CORREL(B2:B31,C2:C31)')} → r = ${z2(R5.r)}。`],
+        ['p値', `t = r√(n−2)/√(1−r²) = ${z2(R5.t)}。${code('=T.DIST.2T(ABS(t),28)')} → p = ${fp(R5.p)}。(rだけでは、p値は出ません)`],
+        ['信頼区間', `${code('=FISHER(r)')} で変換 ± 1.96/√(n−3) し、${code('=FISHERINV()')} で戻す。結果:[${z2(R5.lo)}, ${z2(R5.hi)}]。`],
+        ['結果を確認する', 'rが、散布図の印象と合っているか確認する。外れ値や曲線がないかも、見ておく。']
+      ],
+      C6: [
+        ['データを開く', '1人1行の元データから、クロス集計表を作る(ピボットテーブル:行=利用頻度、列=通知案、値=個数)。'],
+        ['観測度数と期待度数', `観測度数の表を作り、期待度数 = 行の合計 × 列の合計 ÷ 全体。例:${code('=行合計*列合計/N')} → ${z2(R6.e[0][0])}。`],
+        ['検定', `${code('=CHISQ.TEST(観測範囲,期待範囲)')} → p = ${fp(R6.p)}。<b>χ²値は出ない</b>ので、${code('=CHISQ.INV.RT(p,2)')} で求めるか、式で計算する → ${z2(R6.chi2)}。`],
+        ['効果量', `クラメールのV = √(χ² ÷ (N × (小さい方の行・列の数 − 1))) = ${z2(R6.V)}。`],
+        ['条件の確認', `期待度数が5未満のマスを数える。今回は${R6.small}個で、問題なし。`]
+      ]
+    };
+  };
+  const J = () => {
+    const R1 = ANA.C1, R2 = ANA.C2, R3 = ANA.C3, R4 = ANA.C4, R5 = ANA.C5, R6 = ANA.C6;
+    return {
+      C1: [
+        ['データを開く', 'JASPの「≡」→「開く」→「コンピュータ」でCSVを選ぶ。列の見出し(変数の種類)で、画面=名義(Nominal)、満足度=スケール(Scale)になっているか確認。'],
+        ['検定を選ぶ', '上のメニュー「T-Tests」→「Classical」→「Independent Samples T-Test」。'],
+        ['変数を入れる', '「Variables」に満足度、「Grouping Variable」に画面を移す。', jopt([['Student', true], ['Welch', false], ['Mann-Whitney', false]])],
+        ['オプション', '<b>Additional Statistics</b>:Location parameter(平均の差)、Confidence interval、Effect size(Cohen\'s d)、Descriptives。<b>Assumption Checks</b>:Equality of variances(Levene)。<b>Plots</b>:Descriptives plots。', jopt([['Cohen\'s d', true], ['Confidence interval', true], ['Descriptives', true], ['Equality of variances', true]])],
+        ['結果を確認する', `右側に結果が出る。t = ${z2(R1.t)}、df = ${R1.df}、p = ${fp(R1.p)}、d = ${z2(R1.d)}。符号は、グループの並びで決まる。`]
+      ],
+      C2: [
+        ['データを開く', 'CSVを開く。従来画面_秒、改善画面_秒が、どちらもスケール(Scale)になっているか確認。'],
+        ['検定を選ぶ', '「T-Tests」→「Classical」→「Paired Samples T-Test」。'],
+        ['変数を入れる', '「Variable Pairs」に、従来画面_秒と改善画面_秒を、1組として移す。', jopt([['Student', true], ['Wilcoxon signed-rank', false]])],
+        ['オプション', 'Mean difference、Confidence interval、Effect size(Cohen\'s d)、Descriptives、Descriptives plots にチェック。', jopt([['Location parameter', true], ['Effect size', true], ['Confidence interval', true], ['Descriptives', true]])],
+        ['結果を確認する', `t = ${z2(R2.t)}、df = ${R2.df}、p = ${fp(R2.p)}、平均差 = ${z2(R2.md)}、d = ${z2(R2.dz)}、95%CI [${z2(R2.lo)}, ${z2(R2.hi)}]。`]
+      ],
+      C3: [
+        ['データを開く', 'CSVを開く。配色案=名義、満足度=スケール。'],
+        ['検定を選ぶ', '「ANOVA」→「Classical」→「ANOVA」。'],
+        ['変数を入れる', '「Dependent Variable」に満足度、「Fixed Factors」に配色案。'],
+        ['オプション', '<b>Assumption Checks</b>:Homogeneity tests(Levene)。<b>Additional Options</b>:Effect size(η²)。<b>Post Hoc Tests</b>:配色案を右へ → Tukey にチェック。', jopt([['η²', true], ['Homogeneity tests', true], ['Post Hoc: Tukey', true], ['Descriptives plots', true]])],
+        ['結果を確認する', `F(${R3.dfb}, ${R3.dfw}) = ${z2(R3.F)}、p = ${fp(R3.p)}、η² = ${z2(R3.eta2)}。Tukey:${R3.tuk.map(t => `${GL.C3[t.j]}−${GL.C3[t.i]} p = ${fp(t.p)}`).join('、')}。`]
+      ],
+      C4: [
+        ['データを開く', 'CSVを開く。配色・文字サイズ=名義、見やすさ=スケール。'],
+        ['検定を選ぶ', '「ANOVA」→「Classical」→「ANOVA」。'],
+        ['変数を入れる', '「Dependent Variable」に見やすさ、「Fixed Factors」に配色と文字サイズの<b>2つ</b>。'],
+        ['オプション', 'Effect size(偏η²)、Homogeneity tests、Descriptives、<b>Descriptives plots</b>(Horizontal axis=文字サイズ、Separate lines=配色)。', jopt([['η²p(偏η²)', true], ['Homogeneity tests', true], ['Descriptive statistics', true], ['Descriptives plots', true]])],
+        ['結果を確認する', `配色:${FA(R4, 'A')}、p = ${fp(R4.A.p)}。文字サイズ:${FA(R4, 'B')}、p = ${fp(R4.B.p)}。交互作用:${FA(R4, 'AB')}、p = ${fp(R4.AB.p)}、η²p = ${z2(R4.AB.pe)}。`]
+      ],
+      C5: [
+        ['データを開く', 'CSVを開く。要素数、見やすさがスケールか確認。'],
+        ['検定を選ぶ', '「Regression」→「Classical」→「Correlation」。'],
+        ['変数を入れる', '2つの変数を、右の枠に移す。', jopt([['Pearson\'s r', true], ['Spearman\'s rho', false], ['Report significance', true], ['Confidence intervals', true]])],
+        ['プロット', 'Plots:<b>Scatter plots</b> にチェック(散布図が出る)。', jopt([['Scatter plots', true], ['Densities for variables', false]])],
+        ['結果を確認する', `Pearson's r = ${z2(R5.r)}、p = ${fp(R5.p)}、95%CI [${z2(R5.lo)}, ${z2(R5.hi)}](n = ${R5.n})。`]
+      ],
+      C6: [
+        ['データを開く', 'CSVを開く。利用頻度、通知案が名義(Nominal)か確認。'],
+        ['検定を選ぶ', '「Frequencies」→「Classical」→「Contingency Tables」。'],
+        ['変数を入れる', '「Rows」に利用頻度、「Columns」に通知案。'],
+        ['オプション', '<b>Statistics</b>:χ²、<b>Nominal</b>:Cramér\'s V。<b>Cells</b>:Observed、Expected、Row percentages。', jopt([['χ²', true], ['Cramér\'s V', true], ['Observed', true], ['Expected', true], ['Row percentages', true]])],
+        ['結果を確認する', `χ²(${R6.df}, N = ${R6.N}) = ${z2(R6.chi2)}、p = ${fp(R6.p)}、V = ${z2(R6.V)}。Expectedの最小は${z2(Math.min(...R6.e.flat()))}で、5以上。`]
+      ]
+    };
+  };
+  function render() {
+    const arr = (sw === 0 ? S() : J())[cm], n = arr.length; if (st >= n) st = n - 1;
+    const e = arr[st];
+    $('#f10-bar').innerHTML = arr.map((a, i) => `<span class="${i === st ? 'on' : ''}">${i + 1}. ${a[0]}</span>`).join('');
+    $('#f10-panel').innerHTML = `<div class="rep"><h4>${st + 1}. ${e[0]}</h4>${e[1]}</div>${e[2] || ''}`;
+    $('#f10-back').disabled = st === 0; $('#f10-next').disabled = st === n - 1;
+    $('#f10-readout').innerHTML = `${META[cm].title}(<span class="tagp">練習・架空</span>)。${sw === 0 ? 'Excel' : 'JASP'}でのステップ ${st + 1} / ${n}。${st === n - 1 ? 'メニュー名は、バージョンや言語で異なります。' : ''}`;
+  }
+  setupChips(mbox, v => { cm = CK[Number(v)]; st = 0; render(); });
+  setupChips(sbox, v => { sw = Number(v); st = 0; render(); });
+  $('#f10-back').addEventListener('click', () => { st = Math.max(0, st - 1); render(); });
+  $('#f10-next').addEventListener('click', () => { st++; render(); });
+  render();
+}
+
+/* ---------- 図11: 出力を読む ---------- */
+function initFig11() {
+  const box = $('#f11-chips'); mkChips(box, CK.map(c => META[c].name), 0); let cur = 'C1';
+  function draw() {
+    const o = OUT(cur, true); $('#f11-out').innerHTML = `<div class="table-wrap">${o.h}</div>`;
+    $('#f11-readout').textContent = '点線の枠の数値を押してください。';
+    $$('#f11-out button.pick').forEach(b => b.addEventListener('click', () => { $$('#f11-out button.pick').forEach(x => x.classList.remove('is-on')); b.classList.add('is-on'); $('#f11-readout').innerHTML = o.tips[b.dataset.k]; }));
+  }
+  setupChips(box, v => { cur = CK[Number(v)]; draw(); }); draw();
+}
+
+/* ---------- 図12: 結果の表をつくる ---------- */
+function initFig12() {
+  const box = $('#f12-chips'); mkChips(box, CK.map(c => META[c].name), 0); let cur = 'C1';
+  const ITEMS = [['n', '人数 n(N)'], ['cnt', '度数・割合(クロス集計表)'], ['mean', '平均'], ['sd', '標準偏差(SD)'], ['stat', '検定統計量(t・F・χ²・r)'], ['df', '自由度'], ['p', 'p値'], ['diff', '平均の差'], ['ci', '信頼区間'], ['es', '効果量'], ['post', '多重比較・追加の分析'], ['exp', '期待度数の確認'], ['fig', '図(グラフ)']];
+  const ST = {
+    ind: { n: 'r', mean: 'r', sd: 'r', stat: 'r', df: 'r', p: 'r', diff: 'o', ci: 'o', es: 'o', fig: 'o', cnt: ['x', 'カテゴリの度数は、この方法では扱いません。'], post: ['x', '3グループ以上のときの方法です。'], exp: ['x', 'カイ二乗検定の項目です。'] },
+    pair: { n: 'r', mean: 'r', sd: 'r', stat: 'r', df: 'r', p: 'r', diff: 'r', ci: 'o', es: 'o', fig: 'o', cnt: ['x', 'カテゴリの度数は、この方法では扱いません。'], post: ['x', '2条件なので、不要です。'], exp: ['x', 'カイ二乗検定の項目です。'] },
+    one: { n: 'r', mean: 'r', sd: 'r', stat: 'r', df: 'r', p: 'r', es: 'r', post: 'o', fig: 'o', diff: ['x', 'Fは、全体の差を1つの数で表します。組ごとの差は、多重比較で見ます。'], ci: ['x', 'この授業では、Fには付けません(多重比較で、差の信頼区間を出せます)。'], cnt: ['x', 'カテゴリの度数は、この方法では扱いません。'], exp: ['x', 'カイ二乗検定の項目です。'] },
+    two: { n: 'r', mean: 'r', sd: 'r', stat: 'r', df: 'r', p: 'r', es: 'r', post: 'o', fig: 'r', diff: ['x', '要因ごとの差は、主効果のFで表します。'], ci: ['x', 'この授業では、Fには付けません。'], cnt: ['x', 'カテゴリの度数は、この方法では扱いません。'], exp: ['x', 'カイ二乗検定の項目です。'] },
+    cor: { n: 'r', stat: 'r', df: 'r', p: 'r', fig: 'r', mean: 'o', sd: 'o', ci: 'o', es: ['x', '相関係数 r そのものが、効果量です(別の効果量は、ふつう要りません)。'], diff: ['x', '平均の差は、ありません。'], cnt: ['x', 'カテゴリの度数は、この方法では扱いません。'], post: ['x', '多重比較は、ありません。'], exp: ['x', 'カイ二乗検定の項目です。'] },
+    chi: { n: 'r', cnt: 'r', stat: 'r', df: 'r', p: 'r', es: 'r', exp: 'r', post: 'o', fig: 'o', mean: ['x', 'カテゴリのデータには、平均がありません。'], sd: ['x', 'カテゴリのデータには、標準偏差がありません。'], diff: ['x', '平均の差は、ありません。'], ci: ['x', 'この授業の範囲では、扱いません。'] }
+  };
+  const sel = {}; CK.forEach(c => { sel[c] = new Set(ITEMS.filter(([k]) => ST[META[c].k][k] === 'r').map(([k]) => k)); });
+  const stt = (c, k) => { const v = ST[META[c].k][k]; return Array.isArray(v) ? v[0] : v; };
+  function val(c, k) {
+    const K = META[c].k, G = grpInfo(c), R = ANA[c], join = f => G.map(g => `${g.lab} ${f(g)}`).join('、');
+    if (k === 'fig') return { ind: '点グラフ + 平均(図9)', pair: '1人ごとに線でつないだ図(図9)', one: '点グラフ + 平均(図9)', two: '交互作用のグラフ(図9)', cor: '散布図(図9)', chi: '割合の積み上げ棒グラフ(図9)' }[K];
+    if (k === 'n') return K === 'cor' ? `n = ${R.n}` : K === 'chi' ? `N = ${R.N}` : K === 'pair' ? `n = ${R.n}(同じ人)` : join(g => g.n + '人');
+    if (k === 'cnt') return R.o.map((r, i) => `${C6R[i]}:` + r.map((v, j) => `${C6C[j]} ${v}人(${Math.round(100 * v / R.rt[i])}%)`).join('、')).join(' / ');
+    if (k === 'mean') return K === 'cor' ? `要素数 ${z1(avg(RAWD.C5.x))}、見やすさ ${z1(avg(RAWD.C5.y))}` : join(g => z1(g.m));
+    if (k === 'sd') return K === 'cor' ? `要素数 ${z1(sdv(RAWD.C5.x))}、見やすさ ${z1(sdv(RAWD.C5.y))}` : K === 'pair' ? join(g => z1(g.s)) + `、差のSD ${z1(R.sd)}` : join(g => z1(g.s));
+    if (k === 'stat') return { ind: () => `t = ${z2(R.t)}`, pair: () => `t = ${z2(R.t)}`, one: () => `F = ${z2(R.F)}`, two: () => `配色 F = ${z2(R.A.F)}、文字サイズ F = ${z2(R.B.F)}、交互作用 F = ${z2(R.AB.F)}`, cor: () => `r = ${rAPA(R.r)}`, chi: () => `χ² = ${z2(R.chi2)}` }[K]();
+    if (k === 'df') return { ind: () => `${R.df}`, pair: () => `${R.df}`, one: () => `(${R.dfb}, ${R.dfw})`, two: () => `(1, ${R.dfe})`, cor: () => `${R.df}`, chi: () => `${R.df}` }[K]();
+    if (k === 'p') return { ind: () => `p ${fmP(R.p)}`, pair: () => `p ${fmP(R.p)}`, one: () => `p ${fmP(R.p)}`, two: () => `配色 p ${fmP(R.A.p)}、文字サイズ p ${fmP(R.B.p)}、交互作用 p ${fmP(R.AB.p)}`, cor: () => `p ${fmP(R.p)}`, chi: () => `p ${fmP(R.p)}` }[K]();
+    if (k === 'diff') return K === 'ind' ? `${z2(R.diff)}点(B案 − A案)` : `${z2(R.md)}秒(従来 − 改善)`;
+    if (k === 'ci') return { ind: () => `差の95%CI [${z2(R.lo)}, ${z2(R.hi)}]`, pair: () => `差の95%CI [${z2(R.lo)}, ${z2(R.hi)}]`, cor: () => `rの95%CI [${z2(R.lo)}, ${z2(R.hi)}]` }[K]();
+    if (k === 'es') return { ind: () => `d = ${z2(R.d)}`, pair: () => `dz = ${z2(R.dz)}`, one: () => `η² = ${z2(R.eta2)}`, two: () => `偏η²:配色 ${z2(R.A.pe)}、文字サイズ ${z2(R.B.pe)}、交互作用 ${z2(R.AB.pe)}`, chi: () => `V = ${z2(R.V)}` }[K]();
+    if (k === 'post') return K === 'one' ? 'Tukey:' + R.tuk.map(t => `${GL.C3[t.j]}−${GL.C3[t.i]} p ${fmP(t.p)}`).join('、') : K === 'two' ? '交互作用が有意:単純主効果(組み合わせごとの差)を確認' : `標準化残差の大きいマスを見る(例:毎日×A案 ${z2(R.std[0][0])})`;
+    if (k === 'exp') return `5未満のマス ${R.small}個(${Math.round(100 * R.share)}%)→ 条件を満たす`;
+    return '';
+  }
+  function build() {
+    const c = cur, ck = $('#f12-ck');
+    ck.innerHTML = ITEMS.map(([k, t]) => { const s = stt(c, k), reason = Array.isArray(ST[META[c].k][k]) ? ST[META[c].k][k][1] : ''; if (s === 'x') return `<li class="na"><span class="lv x">出ない</span><input type="checkbox" disabled aria-label="${t}"> ${t}<br><span class="note">${reason}</span></li>`; return `<li><span class="lv ${s}">${s === 'r' ? '必須' : 'あるとよい'}</span><label><input type="checkbox" data-k="${k}" ${sel[c].has(k) ? 'checked' : ''}> ${t}</label></li>`; }).join('');
+    $$('input[data-k]', ck).forEach(el => el.addEventListener('change', () => { el.checked ? sel[c].add(el.dataset.k) : sel[c].delete(el.dataset.k); draw(); }));
+  }
+  function draw() {
+    const c = cur, items = ITEMS.filter(([k]) => sel[c].has(k) && stt(c, k) !== 'x');
+    $('#f12-tab').innerHTML = items.length ? `<table class="sheet"><thead><tr><th>項目</th><th>値</th></tr></thead><tbody>${items.map(([k, t]) => `<tr><td class="l hl">${t}</td><td class="l">${esc(val(c, k))}</td></tr>`).join('')}</tbody></table>` : '<p class="note">項目を選ぶと、表ができます。</p>';
+    const lack = ITEMS.filter(([k]) => stt(c, k) === 'r' && !sel[c].has(k)).map(x => x[1]);
+    $('#f12-readout').innerHTML = (lack.length ? `<b>必須なのに、入っていない項目:</b>${lack.join('、')}。読み手が、結果を確かめられなくなります。` : '必須の項目は、そろっています。') + `(${META[c].name}、<span class="tagp">練習・架空</span>)`;
+    window.__f12 = { c, n: items.length, lack: lack.length };
+  }
+  setupChips(box, v => { cur = CK[Number(v)]; build(); draw(); });
+  $('#f12-csv').addEventListener('click', () => { const c = cur; download('result_table_' + c + '.csv', toCSV([['項目', '値'], ...ITEMS.filter(([k]) => sel[c].has(k) && stt(c, k) !== 'x').map(([k, t]) => [t, val(c, k)])])); });
+  build(); draw();
+}
+function Q3(i, n, q, good, bads) {
+  const o = [bads[0], bads[1]]; o.splice((i * 2 + 1) % 3, 0, good);
+  return { n, q, o: o.map(x => [x[0], x === good ? 1 : 0, x[1]]) };
+}
+/* ---------- 図13: 結果か、考察か ---------- */
+function initFig13() {
+  const L = ['結果', '考察', '書き直しが必要'];
+  const S = [
+    ['B案の満足度の平均は71.0点、A案は61.0点であった。', 0, '平均は、データから確認できた数値です。「結果」です。', ['考察は、解釈や推測です。この文は、数値を述べているだけです。', '書き直しは不要です。事実を、そのまま書いています。']],
+    ['B案のレイアウトが分かりやすかったことが、満足度の高さの理由だと考えられる。', 1, '理由の推測なので、「考察」です。「と考えられる」と推測が分かる形で書きます。ただし、レイアウトの影響は、確かめていないことも添えます。', ['理由の推測は、結果には書きません。', '推測と分かる文末なので、考察としては、書き直し不要です。']],
+    ['改善画面で、作業時間は有意に短くなった(p = .108)。', 2, 'p = .108 は有意ではありません。「有意に短くなった」は、事実と合っていません。「平均で3.4秒短かったが、有意な差は見られなかった」と書き直します。', ['結果に書くなら、検定の結果と合っている必要があります。', 'この文は、有意かどうかの判断が、間違っています。']],
+    ['要素数と見やすさには、有意な正の相関が見られた(r = .42、p = .022)。', 0, '検定の結果そのものなので、「結果」です。仮説と逆向きでも、そのまま書きます。', ['考察は、解釈や理由の推測です。この文は、統計の結果です。', '書き直しは不要です。結果として、正しく書かれています。']],
+    ['新しい画面にしたので、満足度が上がった。', 2, '「したので上がった」は、原因と結果の断定です。2つの画面を、別々の人で比べた結果からは、「新しい画面の満足度が高かった」までしか書けません。', ['結果は、確認できたことだけを書きます。この文は、原因まで断定しています。', '「したので」と断定しているので、考察としても不十分です。「可能性がある」などに直します。']],
+    ['今回の参加者は学生30人であり、他の年代に当てはまるかは分からない。', 1, '研究の限界(結果の一般化の範囲)です。「考察」に書きます。', ['データから確認した事実ではありません。', '書き直しは不要です。限界を、正直に書いています。']],
+    ['差は有意ではなかったので、2つの画面に差はない。', 2, '「有意でない」は、「差がない」ではありません。「差を見つけられなかった」と書き、差の信頼区間も添えます。', ['結果は、データから確認できたことだけを書きます。「差はない」は言いすぎです。', '考察でも、「差はない」と断定はできません。']],
+    ['配色Aと配色Cの間のみ、有意な差が見られた(Tukey、p = .013)。', 0, '多重比較の結果なので、「結果」です。', ['考察は、解釈や推測です。この文は、検定の結果です。', '書き直しは不要です。方法も、数値も、書かれています。']]
+  ];
+  quiz('f13', S.map((s, i) => Q3(i, '文' + (i + 1), s[0], [L[s[1]], s[2]], [0, 1, 2].filter(k => k !== s[1]).map((k, j) => [L[k], s[3][j]]))));
+}
+
+/* ---------- 図14: 報告文づくり ---------- */
+function repContent(c) {
+  const K = META[c].k, G = grpInfo(c), R = ANA[c], J = f => G.map(f).join('、');
+  const ms = g => `${z1(g.m)}(${z1(g.s)})`;
+  const o = {};
+  if (K === 'ind') {
+    o.desc = `A案(n = ${G[0].n})の満足度の平均(SD)は${ms(G[0])}点、B案(n = ${G[1].n})は${ms(G[1])}点であった。`;
+    o.method = '2つのデザイン案の満足度を、対応のないt検定(Student、両側、有意水準5%)で比べた。';
+    o.test = `B案の方がA案より、満足度が有意に高かった(t(${R.df}) = ${z2(R.t)}、p ${fmP(R.p)})。`;
+    o.es = `効果量はd = ${z2(R.d)}であった。`; o.ci = `平均の差(B案 − A案)は${z2(R.diff)}点で、95%信頼区間は[${z2(R.lo)}, ${z2(R.hi)}]であった。`; o.fig = '各参加者の得点と平均を、図に示す。';
+    o.sum = '仮説(B案の満足度が高い)は、支持された。';
+    o.interp = '差は約10点で、効果量も大きく、B案はA案より好まれたと考えられる。ただし、この差が、デザインの変更に見合うかは、コストなども合わせて判断する必要がある。';
+    o.guess = 'B案のレイアウトが分かりやすかった可能性があるが、今回の調査では、レイアウトの影響は確かめていない。';
+    o.limit = '対象は各群20人で、特定の属性に限られる。'; o.next = '実際の利用場面での操作を含めて、確かめる必要がある。';
+    o.bad = [['B案が有意に良いので、B案に変更すべきである。', '有意だけで結論を出している。変更の判断は、効果量・コスト・目的も合わせて行う。'], ['B案のレイアウトが優れていたから、満足度が高かった。', '確かめていない理由を、結果として断定している。']];
+  }
+  if (K === 'pair') {
+    o.desc = `従来画面の作業時間の平均(SD)は${ms(G[0])}秒、改善画面は${ms(G[1])}秒であった(n = ${R.n}、同じ参加者)。`;
+    o.method = '同じ参加者の2つの画面の作業時間を、対応のあるt検定(両側、有意水準5%)で比べた。';
+    o.test = `作業時間は、改善画面の方が平均で${z1(R.md)}秒短かったが、有意な差は見られなかった(t(${R.df}) = ${z2(R.t)}、p ${fmP(R.p)})。`;
+    o.es = `効果量はdz = ${z2(R.dz)}であった。`; o.ci = `差(従来 − 改善)の95%信頼区間は[${z2(R.lo)}, ${z2(R.hi)}]であり、0を含んでいた。`; o.fig = '1人ごとの作業時間を線でつないだ図を示す。';
+    o.sum = '仮説(改善画面で作業時間が短くなる)は、今回のデータでは、確認できなかった。';
+    o.interp = '平均では、期待した向きの差があったが、人数が少なく、差の大きさを確定できなかった。改善の効果がないと分かったわけではない。';
+    o.guess = `参加者によって差が大きく違い(差のSD ${z1(R.sd)}秒)、ばらつきが大きいことが、有意になりにくい一因かもしれないが、確かめていない。`;
+    o.limit = `対象は${R.n}人と少なく、課題も1種類である。`; o.next = '人数を増やして、改めて確かめる。どれくらいの短縮に意味があるかも、事前に考えておく。';
+    o.bad = [['改善画面の効果はなかった。', '「有意でない」を「効果がない」と書いている。差を見つけられなかった、が正しい。'], ['p = .108 で、ほぼ有意だったので、効果があった。', '「ほぼ有意」は、結果の都合のよい解釈。p値と信頼区間を、そのまま書く。']];
+  }
+  if (K === 'one') {
+    o.desc = `満足度の平均(SD)は、${J(g => `${g.lab} ${ms(g)}点(n = ${g.n})`)}であった。`;
+    o.method = '3つの配色案の満足度を、一元配置分散分析(有意水準5%、多重比較はTukey法)で比べた。';
+    o.test = `配色案の主効果は有意であった(F(${R.dfb}, ${R.dfw}) = ${z2(R.F)}、p ${fmP(R.p)})。多重比較の結果、配色Aと配色Cの間のみ有意であった(p ${fmP(R.tuk[1].p)})。`;
+    o.es = `効果量はη² = ${z2(R.eta2)}であった。`; o.fig = '各参加者の得点と平均を、図に示す。';
+    o.sum = '仮説(配色案によって満足度が異なる)は、一部の組で支持された。';
+    o.interp = '配色Cは、配色Aより満足度が高かった。配色Bは、どちらとも有意な差がなく、3案すべてに差があるとは言えない。';
+    o.guess = '配色Cの明るさが、評価に影響した可能性があるが、明るさは、今回は統制していない。';
+    o.limit = '各群15人で、配色以外の条件(画面の内容)を、そろえきれていない可能性がある。'; o.next = '配色Bとの差を調べるために、人数を増やして確かめる。';
+    o.bad = [['3つの配色案には、すべて差があった。', 'Fが有意でも、有意だったのは、1組だけ。'], ['配色Aは、配色Cより劣っている。', '「劣る」は価値判断。満足度の平均が低かった、と書く。']];
+  }
+  if (K === 'two') {
+    const S = i => ms(G[i]);
+    o.desc = `見やすさの平均(SD)は、暖色×標準 ${S(0)}、暖色×大 ${S(1)}、寒色×標準 ${S(2)}、寒色×大 ${S(3)}点であった(各n = ${R.n})。`;
+    o.method = '見やすさを、配色(2)× 文字サイズ(2)の二元配置分散分析(対応なし、有意水準5%)で調べた。';
+    o.test = `配色と文字サイズの交互作用は有意であった(${FA(R, 'AB')}、p ${fmP(R.AB.p)})。文字サイズの主効果は有意であり(${FA(R, 'B')}、p ${fmP(R.B.p)})、配色の主効果は有意でなかった(${FA(R, 'A')}、p ${fmP(R.A.p)})。`;
+    o.es = `偏η²は、交互作用 ${z2(R.AB.pe)}、文字サイズ ${z2(R.B.pe)}、配色 ${z2(R.A.pe)}であった。`; o.fig = '条件ごとの平均を、交互作用のグラフに示す。';
+    o.sum = '仮説(組み合わせによって見やすさが変わる)は、支持された。';
+    o.interp = '暖色では、文字サイズを大きくすると平均が大きく高くなったが(57.1 → 74.1)、寒色ではほとんど変わらなかった(63.0 → 65.9)。主効果だけでなく、交互作用を踏まえて解釈する必要がある。';
+    o.guess = '暖色は、標準の文字サイズでは文字が読みにくいため、大きくした効果が大きかった可能性があるが、確かめていない。';
+    o.limit = '各条件10人で、1種類の画面だけを使っている。'; o.next = '組み合わせごとの差(単純主効果)を、人数を増やして確かめる。';
+    o.bad = [['配色の主効果が有意でなかったので、配色は見やすさに関係ない。', '交互作用がある。配色の効果は、文字サイズによって変わる。'], ['文字サイズを大きくすれば、見やすさが上がる。', '主効果だけで一般化している。暖色と寒色で、違いがある。']];
+  }
+  if (K === 'cor') {
+    o.desc = `要素数の平均(SD)は${z1(avg(RAWD.C5.x))}(${z1(sdv(RAWD.C5.x))})個、見やすさは${z1(avg(RAWD.C5.y))}(${z1(sdv(RAWD.C5.y))})点であった(n = ${R.n})。`;
+    o.method = '要素数と見やすさの関係を、ピアソンの相関係数(両側、有意水準5%)で調べた。';
+    o.test = `要素数と見やすさの間には、有意な正の相関が見られた(r(${R.df}) = ${rAPA(R.r)}、p ${fmP(R.p)})。仮説とは、逆の向きであった。`;
+    o.es = `相関係数 r = ${rAPA(R.r)}は、中程度の相関である(r² = ${z2(R.r * R.r)})。`; o.ci = `rの95%信頼区間は[${rAPA(R.lo)}, ${rAPA(R.hi)}]であった。`; o.fig = '要素数と見やすさの散布図を示す。';
+    o.sum = '仮説(要素が多いほど見やすさが低い)は、支持されなかった。逆向きの関係が見られた。';
+    o.interp = '要素の少ない画面ほど見やすい、とは言えず、むしろ、要素の多い画面の方が、評価が高い傾向があった。';
+    o.guess = '要素が多い画面は、必要な情報がそろっているために、評価が高かった可能性があるが、この調査では確かめていない。';
+    o.limit = '相関は因果を示さない。画面の内容が要素数と一緒に変わっており、他の要因の影響を分けられない。'; o.next = '要素数だけを変えた画面を作り、実験で確かめる。';
+    o.bad = [['要素数を増やすと、見やすさが上がる。', '相関から因果を断定している。'], ['仮説と逆の結果なので、この分析は載せない。', '都合の悪い結果を隠している。逆の結果も、大事な発見。']];
+  }
+  if (K === 'chi') {
+    o.desc = R.o.map((r, i) => `${C6R[i]}(${R.rt[i]}人)では、A案が${r[0]}人(${Math.round(100 * r[0] / R.rt[i])}%)、B案が${r[1]}人(${Math.round(100 * r[1] / R.rt[i])}%)`).join('、') + 'であった。';
+    o.method = '利用頻度と好む通知案の関連を、カイ二乗検定(独立性の検定、有意水準5%)で調べた。';
+    o.test = `利用頻度と通知案の間に、有意な関連が見られた(χ²(${R.df}, N = ${R.N}) = ${z2(R.chi2)}、p ${fmP(R.p)})。`;
+    o.es = `関連の強さを示すクラメールのVは${z2(R.V)}であった。`; o.exp = `期待度数が5未満のマスは${R.small}個で、検定の条件を満たしていた。`; o.fig = '割合の積み上げ棒グラフを示す。';
+    o.sum = '仮説(利用頻度によって好む通知案が異なる)は、支持された。';
+    o.interp = '利用頻度が高い人ほど、A案を選ぶ割合が高かった。ただし、関連の強さは、小〜中程度である。';
+    o.guess = '頻繁に使う人は、通知の内容を素早く判断できるA案を好む可能性があるが、確かめていない。';
+    o.limit = '回答者の選び方に偏りがあるかもしれず、他の集団には、当てはまらない可能性がある。'; o.next = '利用頻度以外(年代など)との関係も、確かめる。';
+    o.bad = [['毎日使う人は、A案を好むようになる。', '関連から、因果(使うと好むようになる)を断定している。'], ['χ²が有意なので、すべての頻度で、A案が多い。', 'どこに偏りがあるかを、確かめずに断定している。']];
+  }
+  return o;
+}
+function initFig14() {
+  const box = $('#f14-chips'); mkChips(box, CK.map(c => META[c].name), 0); let cur = 'C1';
+  const RI = [['desc', '記述統計(平均・SD・人数・度数)'], ['method', '分析の方法'], ['test', '検定の結果(統計量・自由度・p値)'], ['es', '効果量'], ['ci', '信頼区間'], ['exp', '期待度数の確認'], ['fig', '図表への参照']];
+  const CI = [['sum', '結果の要約と、仮説への答え'], ['interp', '解釈(研究目的に照らして)'], ['guess', '理由の推測(推測と明記)'], ['limit', '研究の限界'], ['next', '今後の課題']];
+  const sr = {}, sc = {}; CK.forEach(c => { sr[c] = new Set(['desc', 'method', 'test', 'es', 'ci', 'exp', 'fig']); sc[c] = new Set(['sum', 'interp', 'guess', 'limit']); });
+  let last = { a: '', b: '' };
+  function build() {
+    const O = repContent(cur), c = cur;
+    const mkList = (el, items, st) => { el.innerHTML = items.filter(([k]) => O[k]).map(([k, t]) => `<label class="checkbox-row"><input type="checkbox" data-k="${k}" ${st[c].has(k) ? 'checked' : ''}> <span>${t}</span></label>`).join(''); $$('input', el).forEach(i => i.addEventListener('change', () => { i.checked ? st[c].add(i.dataset.k) : st[c].delete(i.dataset.k); draw(); })); };
+    mkList($('#f14-ck'), RI, sr); mkList($('#f14-ck2'), CI, sc);
+    $('#f14-hyp').innerHTML = `<b>${META[c].title}</b>(<span class="tagp">練習・架空</span>)<br>${META[c].story}<br>仮説:${META[c].hyp}`;
+  }
+  function draw() {
+    const O = repContent(cur), c = cur, a = RI.filter(([k]) => O[k] && sr[c].has(k)).map(([k]) => O[k]).join(''), b = CI.filter(([k]) => O[k] && sc[c].has(k)).map(([k]) => O[k]).join('');
+    last = { a, b };
+    $('#f14-rep').innerHTML = `<h4>結果</h4>${a || '<span class="miss">(項目を選ぶと、結果の文章が表示されます)</span>'}`;
+    $('#f14-rep2').innerHTML = `<h4>考察</h4>${b || '<span class="miss">(項目を選ぶと、考察の文章が表示されます)</span>'}`;
+    const bad = $('#f14-bad'); bad.hidden = !$('#f14-ng').checked;
+    bad.innerHTML = `<h4>悪い例(やってはいけない書き方)</h4><ul style="margin:0;padding-left:1.2em">${O.bad.map(x => `<li><span class="ng">${x[0]}</span><br><span class="note">→ ${x[1]}</span></li>`).join('')}</ul>`;
+    const m = []; if (!sr[c].has('test') && O.test) m.push('検定の結果がない'); if (!sr[c].has('desc')) m.push('記述統計がない'); if (!sr[c].has('method')) m.push('方法がない'); if (O.es && !sr[c].has('es')) m.push('効果量がない');
+    if (!sc[c].has('limit')) m.push('限界がない'); if (sc[c].has('guess') && !sc[c].has('limit')) m.push('推測を書くなら、確かめていないことも書く');
+    $('#f14-readout').innerHTML = (m.length ? '足りないところ:' + m.join('、') + '。' : '結果と考察が、別の枠に分かれています。') + '結果には、<b>理由の推測や感想を入れません</b>。考察の推測には、<b>「可能性がある」「確かめていない」</b>を添えます。';
+  }
+  setupChips(box, v => { cur = CK[Number(v)]; build(); draw(); });
+  $('#f14-ng').addEventListener('change', draw);
+  $('#f14-txt').addEventListener('click', () => {
+    const t = '【練習・架空のデータによる例】\n' + META[cur].title + '\n\n■結果\n' + last.a + '\n\n■考察\n' + last.b + '\n';
+    const a = document.createElement('a'), url = URL.createObjectURL(new Blob(['﻿' + t], { type: 'text/plain;charset=utf-8' })); a.href = url; a.download = 'report_' + cur + '.txt'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+  build(); draw();
+  window.__f14 = () => ({ a: last.a, b: last.b });
+}
+
+/* ---------- 図15: 提出前チェックリスト ---------- */
+function initFig15() {
+  const G = [
+    ['準備とデータ', ['研究の問いと仮説を、分析の前に決めた(変えたなら、理由を記録した)', '分析方法を、データの種類・グループ数・対応の有無から選んだ', 'データを1行1人の形に整え、元のデータは別に保存した', '欠損・入力ミス・外れ値を確認し、扱いを記録した', '除外した場合は、事前の基準に従い、人数と理由を書いた']],
+    ['分析', ['検定の前に、グラフと記述統計を見た', '前提・条件(外れ値、ばらつき、期待度数など)を確認した', '方法に合った検定を行い、設定(両側・有意水準など)を記録した']],
+    ['結果のまとめ', ['結果の表に、方法に応じた必要な項目をそろえた', 'p値だけでなく、効果量と信頼区間(ある方法では)も読んだ', '表・図に、番号・タイトル・単位・人数を付けた']],
+    ['文章', ['結果と考察を、別の段落(節)に分けた', '結果には、データから確認できたことだけを書いた', '推測は「と考えられる」と書き、確かめていないことを明記した', '有意でない・期待と逆の結果も、そのまま書いた', '因果関係を、断定していない']],
+    ['練習と課題', ['練習(架空)データの結果を、個人課題の分析結果として書いていない']]
+  ];
+  const flat = []; G.forEach(([g, a]) => a.forEach(t => flat.push([g, t])));
+  const list = $('#f15-list');
+  list.innerHTML = G.map(([g, a], gi) => `<p class="note" style="margin:10px 0 2px"><b>${g}</b></p><div class="ck">${a.map((t, i) => `<label class="checkbox-row"><input type="checkbox" data-g="${gi}" data-i="${i}"> <span>${t}</span></label>`).join('')}</div>`).join('');
+  const inputs = () => $$('input', list);
+  function draw() {
+    const all = inputs(), done = all.filter(i => i.checked).length;
+    $('#f15-bar').style.width = (100 * done / all.length) + '%';
+    const left = []; G.forEach(([g], gi) => { const n = all.filter(i => Number(i.dataset.g) === gi && !i.checked).length; if (n) left.push(`${g}(${n}項目)`); });
+    $('#f15-readout').innerHTML = `確認できた項目:<b>${done} / ${all.length}</b>。` + (left.length ? '残り:' + left.join('、') : 'すべて確認できました。第15回に向けて、結果と考察の文章を、整えておきましょう。');
+    window.__f15 = { done, total: all.length };
+  }
+  inputs().forEach(i => i.addEventListener('change', draw));
+  $('#f15-reset').addEventListener('click', () => { inputs().forEach(i => { i.checked = false; }); draw(); });
+  $('#f15-csv').addEventListener('click', () => { const all = inputs(); download('checklist_todo.csv', toCSV([['分類', '項目', '状態'], ...flat.map((f, k) => [f[0], f[1], all[k].checked ? '確認済み' : '未確認']).filter(r => r[2] === '未確認')])); });
+  draw();
+}
+
+/* ---------- 図16: 理解度チェック ---------- */
+function initFig16() {
+  const S = [
+    ['同じ20人が、2種類の画面を使い、それぞれの満足度を答えた。2つの平均を比べる方法は?', ['対応のあるt検定', '正解。同じ人の2条件なので、対応のあるt検定です(第10回)。'], [['対応のないt検定', '別々の人のデータのときの方法です。同じ人のデータには使えません。'], ['一元配置分散分析', '3グループ以上の、別々の人のデータの方法です。']]],
+    ['満足度(0〜100点)の列に、850という値があった。もっとも適切な対応は?', ['元の記録(用紙やログ)で確認し、入力ミスなら直す。確認できなければ欠損にする', '正解。尺度の範囲外なので、まず記録で確認します。直した・欠損にしたことは、記録に残します。'], [['平均が大きくなるので、結果を見て、除外するか決める', '結果を見て決めるのは、恣意的な除外です。'], ['入力されているので、そのまま使う', '尺度の範囲外の値を、確認なしに使ってはいけません。']]],
+    ['2グループの平均の差が、p = .12 で有意でなかった。報告として適切なのは?', ['差は見つけられなかった、と書き、平均・信頼区間・効果量も示す', '正解。「差がない」とは、書きません。信頼区間で、差の範囲を示します。'], [['2グループに差はなかった、と書く', '有意でないことは、差がないことの証明ではありません。'], ['ほぼ有意だった、と書く', '「ほぼ有意」は、都合のよい言い換えです。p値を、そのまま書きます。']]],
+    ['n = 2000 の調査で、p = .02、d = 0.1 だった。適切な読み方は?', ['有意だが、効果量は小さい。デザイン上の意味があるかは、研究目的で判断する', '正解。人数が多いと、小さな差でも有意になります。'], [['有意なので、大きな差がある', 'dは0.1で、小さな差です。有意は、大きさを表しません。'], ['人数が多いので、有意でも信用できない', '人数が多いこと自体は、問題ではありません。差の大きさを、あわせて読みます。']]],
+    ['「要素が多い画面の方が、評価が高かった。多くの情報がそろっていたからかもしれない」。この文は?', ['考察(推測)。「かもしれない」と推測が分かる', '正解。理由の推測は、考察に書きます。確かめていないことも添えます。'], [['結果。データから確認できたこと', '「情報がそろっていたから」は、確認していない推測です。'], ['書き直しが必要。理由は書いてはいけない', '理由の推測は、考察に書いてよいものです。']]],
+    ['カイ二乗検定の結果の表に、ふつう「ない」項目はどれ?', ['平均と標準偏差', '正解。カテゴリのデータには、平均がありません。度数と割合を示します。'], [['自由度', 'カイ二乗検定にも、自由度があります。(行 − 1)×(列 − 1) です。'], ['p値', 'カイ二乗検定でも、p値を報告します。']]],
+    ['個人課題の分析データをまだ受け取っていない。今日の練習データの結果を、課題レポートでどう扱う?', ['個人課題の結果としては書かない。練習(架空)と明記する', '正解。練習データの結果を個人課題の分析結果として書くのは、捏造です。'], [['数値の名前だけ課題の変数名に書き換えて使う', '名前を変えても、架空のデータであることは変わりません。'], ['配布されるデータも同じ結果になるはずなので、そのまま書く', '個別CSVの結果を分析して報告します。結果を予想して書いてはいけません。']]]
+  ];
+  quiz('f16', S.map((s, i) => Q3(i, '問題' + (i + 1), s[0], s[1], s[2])));
+}
+initFig1(); initFig2(); initFig3(); initFig4(); initFig5(); initFig6(); initFig7(); initFig8(); initFig9(); initFig10(); initFig11(); initFig12(); initFig13(); initFig14(); initFig15(); initFig16();
+window.__ANA = ANA;
+</script>
+</body>
+</html>
