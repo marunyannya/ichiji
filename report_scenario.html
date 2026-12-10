@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>個人課題の実験場面 | 統計処理法</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+  <link rel="stylesheet" href="assets/common.css">
+  <style>
+    :root { --sc-ink:#263746; --sc-muted:#637482; --sc-line:#dce5e8; --sc-bg:#f4f8f7; --sc-card:#fff; --sc-teal:#397f79; --sc-orange:#c47b43; }
+    body { margin:0; color:var(--sc-ink); background:var(--sc-bg); font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif; line-height:1.8; }
+    .scenario { width:min(100% - 32px, 1000px); margin:0 auto; padding:22px 0 48px; }
+    .backlink { margin:0 0 14px; font-size:.92rem; }
+    a { color:#286f70; text-underline-offset:3px; }
+    .hero { padding:clamp(22px,4vw,40px); border-radius:22px; background:linear-gradient(125deg,#e4f1ed,#fff3e7); border:1px solid #d8e7e1; }
+    .eyebrow { margin:0 0 8px; color:var(--sc-teal); font-size:.82rem; font-weight:800; letter-spacing:.08em; }
+    h1 { margin:.1rem 0 .5rem; font-size:clamp(1.7rem,4vw,2.35rem); line-height:1.35; }
+    .lead { max-width:760px; margin:.5rem 0 0; font-size:1.04rem; }
+    .notice { margin:20px 0 0; padding:14px 17px; border-left:5px solid var(--sc-orange); border-radius:10px; background:#fffdf8; }
+    .page-nav { margin:18px 0 26px; padding:16px 20px; border:1px solid var(--sc-line); border-radius:14px; background:#fff; }
+    .page-nav strong { display:block; margin-bottom:7px; }
+    .page-nav ul { display:flex; flex-wrap:wrap; gap:7px 18px; margin:0; padding-left:1.2rem; }
+    section { margin:18px 0; padding:clamp(18px,3vw,28px); border:1px solid var(--sc-line); border-radius:16px; background:var(--sc-card); box-shadow:0 3px 12px #24374608; }
+    h2 { margin:0 0 14px; padding-bottom:9px; border-bottom:2px solid #e4eeeb; font-size:1.3rem; }
+    h3 { margin:20px 0 8px; font-size:1.08rem; }
+    p { margin:.55rem 0; }
+    li { margin:.35rem 0; }
+    .screen-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin-top:16px; }
+    .screen-card { margin:0; padding:14px; border:1px solid var(--sc-line); border-radius:13px; background:#fbfdfc; }
+    .screen-card figcaption { margin-bottom:10px; font-weight:800; }
+    .screen-card img { display:block; width:100%; height:auto; border-radius:9px; }
+    .screen-placeholder { min-height:190px; display:grid; place-items:center; padding:18px; text-align:center; color:var(--sc-muted); border:2px dashed #b8c9c7; border-radius:10px; background:linear-gradient(135deg,#f4f8f7,#fff); }
+    .screen-label { display:inline-block; margin-right:7px; padding:2px 9px; border-radius:99px; color:#fff; background:var(--sc-teal); font-size:.8rem; }
+    .screen-card:nth-child(2) .screen-label { background:var(--sc-orange); }
+    .table-wrap { overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; }
+    th,td { padding:11px 13px; border:1px solid var(--sc-line); text-align:left; vertical-align:top; }
+    thead th { background:#edf5f2; }
+    tbody th { width:10em; background:#f8faf9; }
+    .question { margin:12px 0; padding:14px 16px; border-radius:11px; background:#f5f8f7; }
+    .question.main { border-left:5px solid var(--sc-teal); }
+    .question.sub { border-left:5px solid var(--sc-orange); }
+    .deadline { font-weight:800; }
+    footer { padding:18px 4px; color:var(--sc-muted); text-align:center; }
+    @media(max-width:650px) { .scenario { width:min(100% - 20px,1000px); padding-top:12px; } .screen-pair { grid-template-columns:1fr; } .page-nav ul { display:block; } tbody th { width:7em; } th,td { padding:9px; } }
+.comparison-figure {
+  margin: 1.5rem 0;
+  text-align: center;
+}
+
+.comparison-figure img {
+  display: block;
+  width: 100%;
+  max-width: 900px;
+  height: auto;
+  margin: 0 auto;
+  border-radius: 12px;
+}
+
+.comparison-figure figcaption {
+  margin-top: 0.75rem;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+/* 講義ページ共通の色・幅・カード表現に合わせる */
+:root {
+  --sc-ink: var(--ink);
+  --sc-muted: var(--muted);
+  --sc-line: var(--line);
+  --sc-bg: var(--bg);
+  --sc-card: var(--surface);
+  --sc-teal: var(--accent);
+  --sc-orange: var(--c2);
+}
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  line-height: 1.9;
+}
+.scenario {
+  width: 100%;
+  max-width: 1040px;
+  padding: 0 0 48px;
+}
+.scenario > .hero {
+  display: block;
+  margin-top: 20px;
+  padding: 30px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background-color: var(--surface);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+.eyebrow { color: var(--accent); }
+.scenario h1, .scenario h2, .scenario h3 { font-family: var(--font-display); color: var(--ink); }
+.scenario h1 { font-size: clamp(1.7rem, 4vw, 2.35rem); }
+.notice {
+  border-left-color: var(--accent);
+  border-radius: 6px;
+  background: var(--surface2);
+}
+.page-nav, .scenario section {
+  border-color: var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  box-shadow: none;
+}
+.page-nav { margin-top: 24px; }
+.page-nav li { margin: 0; list-style: none; }
+.scenario section { margin: 24px 0; }
+.scenario h2 {
+  border-bottom-color: var(--line);
+  font-size: clamp(1.2rem, 2.7vw, 1.45rem);
+}
+.screen-card, .question { border-color: var(--line); border-radius: 6px; background: var(--surface2); }
+.question.main { border-left-color: var(--accent); }
+.question.sub { border-left-color: var(--c2); }
+.screen-label { background: var(--accent); }
+.screen-card:nth-child(2) .screen-label { background: var(--c2); }
+.comparison-figure img {
+  max-width: 900px;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+}
+@media (max-width: 650px) {
+  .scenario > .hero { padding: 20px; }
+  .scenario section { margin: 16px 0; }
+  .comparison-figure {
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--accent) var(--surface2);
+  }
+  .comparison-figure img {
+    width: 720px;
+    max-width: none;
+    margin: 0;
+  }
+}
+  </style>
+</head>
+<body>
+<main class="scenario">
+  <p class="backlink"><a href="index.html">← 統計処理法 目次へ戻る</a></p>
+  <header class="hero">
+    <p class="eyebrow">第14回・第15回 個人課題</p>
+    <h1>個人課題の実験場面</h1>
+    <p class="lead">第14回の分析課題と第15回の最終レポートで使う、授業用の架空の調査場面です。</p>
+    <p class="notice">この場面とデータは授業用に作られた架空のものです。実在の図書館アプリや利用者を調査したものではありません。個別CSVは教員から配布されます。この資料に分析結果や個別CSVの数値は掲載していません。</p>
+  </header>
+  <nav class="page-nav" aria-label="ページ内目次"><strong>この資料の内容</strong><ul>
+    <li><a href="#purpose">目的と背景</a></li><li><a href="#designs">画面案</a></li><li><a href="#method">参加者と課題</a></li>
+    <li><a href="#measures">測定項目</a></li><li><a href="#questions">分析する問い</a></li><li><a href="#deliverables">提出物</a></li>
+  </ul></nav>
+
+  <section id="purpose">
+    <h2>1. 調査の目的と背景</h2>
+    <p>大学図書館の蔵書検索アプリで本を探し、予約内容を確認する場面を想定します。画面の構成が利用者の満足度や操作に関係するかを調べる架空の研究です。</p>
+  </section>
+<section id="designs">
+  <h2>2. 比較する画面案</h2>
+  <p>
+    A案とB案は、機能、書籍情報、操作手順が同一です。
+    主な違いは画面構成と視覚的な導線です。
+  </p>
+
+  <figure class="comparison-figure">
+    <img
+      src="assets/images/screen_comparison.png"
+      alt="大学図書館の書籍検索アプリの画面比較。左側が標準的な縦型リスト形式のA案、右側が視認性と操作性を重視したカード形式のB案。"
+      loading="lazy"
+    >
+    <figcaption>
+      図2　書籍検索アプリの画面案（左：A案、右：B案）
+    </figcaption>
+  </figure>
+</section>
+  <section id="method">
+    <h2>3. 参加者と実施条件</h2>
+    <ul>
+      <li>参加者は大学生40人です。A案群20人、B案群20人に無作為に割り当てます。</li>
+      <li>スマートフォン習熟度は「初級」「経験者」の2区分です。初級はスマートフォンの操作にあまり慣れていない人、経験者は日常的にスマートフォンアプリを利用し、基本操作に慣れている人です。画面案×習熟度の各組み合わせに10人ずつ割り当てます。</li>
+      <li>参加者は割り当てられた画面を使います。指定された書籍の書名・著者名を確認し、アプリで該当書籍を検索し、検索結果からその書籍を選択して、予約確認画面まで進みます。</li>
+      <li>この調査は架空の設定です。学生が参加者を募集したり、実際に測定したりすることはありません。</li>
+    </ul>
+  </section>
+  <section id="measures">
+    <h2>4. 測定項目とデータの意味</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>項目</th><th>値・定義</th></tr></thead>
+      <tbody>
+        <tr><th>画面案</th><td>A案／B案。割り当てられた画面デザイン。</td></tr>
+        <tr><th>満足度</th><td>「今回の書籍検索操作に、どの程度満足しましたか。」に、0点（まったく満足していない）から100点（非常に満足している）までの数値で回答します。</td></tr>
+        <tr><th>作業時間</th><td>秒。検索画面が表示され、タスクを開始できる状態になった時点で計測を始め、予約確認画面が表示された時点で終了します。</td></tr>
+        <tr><th>アプリ利用頻度</th><td>過去4週間における大学図書館アプリの平均利用回数（回／週）。</td></tr>
+        <tr><th>スマートフォン習熟度</th><td>初級（スマートフォンの操作にあまり慣れていない人）／経験者（日常的にスマートフォンアプリを利用し、基本操作に慣れている人）。</td></tr>
+        <tr><th>継続利用意向</th><td>「今後もこの図書館アプリを利用したいと思いますか」への「はい／いいえ」の2択。</td></tr>
+      </tbody>
+    </table></div>
+    <p>今回配布される個別CSVには欠損値がありません。欠損値の処理は必要ありません。</p>
+  </section>
+  <section id="questions">
+    <h2>5. 分析する問い</h2>
+    <div class="question main"><h3>主問い（全員共通）</h3>
+    <p>「B案の満足度はA案より高いか。」両側検定を基本とします。有意水準は分析結果を見る前に設定し、採用した理由をレポートに記載してください。</p></div>
+    <div class="question sub"><h3>副問い（次の4つから1つ選択）</h3>
+    <ol>
+      <li>作業時間にも差があるか。（独立した2群のt検定）</li>
+      <li>利用頻度が高い人ほど満足度が高いか。（相関分析）</li>
+      <li>習熟度によって画面案の効果は違うか。（従属変数：満足度、要因：画面デザインA/Bとスマートフォン習熟度初級/経験者の二元配置分散分析・交互作用）</li>
+      <li>画面案と継続利用意向に関係があるか。（カイ二乗検定）</li>
+    </ol>
+    <p>副問いを1つ選び、選択理由を考えてください。研究目的との関連、主問いとは異なる視点から得られる知見、問いと分析方法の整合性を踏まえます。独創性だけでなく、理由の妥当性を重視します。主問いと選んだ副問いをそれぞれ分析してください。</p></div>
+  </section>
+  <section id="deliverables">
+    <h2>6. 提出物と評価</h2>
+    <ul>
+      <li><b>課題①（第6回）研究計画シート：25％</b>。自分の自由テーマによる仮想的な研究計画です。第14回課題とは独立し、計画シートを再利用しません。第7回講義前日23:59まで。</li>
+      <li><b>課題②（第14回）分析と結果の整理：25％</b>。共通シナリオと個別CSVを使い、第14回に作業します。第15回講義前日23:59まで。</li>
+      <li><b>課題③（第15回）最終レポート：50％</b>。課題②の分析結果を使います。第16回相当日（試験週・本授業の講義なし）の前日23:59まで。</li>
+    </ul>
+    <p class="deadline">提出物はすべてWord形式（.docx）です。平常点・加点はありません。合計60点以上で合格です。</p>
+    <h3>最終レポートの評価内訳（100点）</h3>
+    <ul>
+      <li>主問いの分析・解釈：25点</li><li>副問いの分析・解釈：25点</li><li>副問いの選択理由：15点</li>
+      <li>考察：20点</li><li>構成・表現・図表：15点</li>
+    </ul>
+    <p>レポートには、目的、方法、分析結果、結果の解釈、考察、必要な表・図を含めます。分析方法や設定の理由を説明し、結果と考察を区別してください。副問いの選択理由も記載します。</p>
+  </section>
+  <footer><p><a href="lesson14.html">第14回教材</a> ・ <a href="lesson15.html">第15回教材</a> ・ <a href="index.html">目次</a></p></footer>
+</main>
+</body>
+</html>
